@@ -1519,6 +1519,12 @@
               </select>
             </div>
           </div>
+          <div style="margin-top:6px;">
+            <label for="pm_foto">Foto Anak (opsional)</label>
+            <input type="file" id="pm_foto" accept="image/*">
+            <small style="display:block; color:var(--muted); margin-top:4px;">Jika tidak diisi, foto diambil otomatis dari sheet anak.</small>
+            <img id="pm_foto_preview" alt="Pratinjau foto" style="display:none; width:90px; height:120px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid var(--border, #334155);">
+          </div>
           <div class="actions">
             <button type="submit" class="btn">Daftar Penerima</button>
           </div>
@@ -3040,7 +3046,61 @@
 
     function resetAutoFields_() {
       ['pm_sekolah', 'pm_jk', 'pm_umur'].forEach(function (i) { $id(i).value = ''; });
+      resetFotoPm_();
     }
+
+    // ---------- FOTO ANAK (opsional) ----------
+    var fotoPmData = null;
+    var fotoPmMemproses = false;
+
+    function setPreviewFoto_(src) {
+      var im = $id('pm_foto_preview');
+      if (!im) return;
+      if (!src) { im.style.display = 'none'; im.removeAttribute('src'); return; }
+      im.onerror = function () { im.style.display = 'none'; };
+      im.onload = function () { im.style.display = 'block'; };
+      im.src = src;
+    }
+
+    function kecilkanFoto_(file, maxSisi, selesai) {
+      var reader = new FileReader();
+      reader.onerror = function () { selesai(null); };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () { selesai(null); };
+        img.onload = function () {
+          var skala = Math.min(1, maxSisi / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.width * skala);
+          c.height = Math.round(img.height * skala);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var url = c.toDataURL('image/jpeg', 0.82);
+          selesai({ base64: url.split(',')[1], mime: 'image/jpeg', dataUrl: url });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetFotoPm_() {
+      fotoPmData = null;
+      var inp = $id('pm_foto');
+      if (inp) inp.value = '';
+      setPreviewFoto_('');
+    }
+
+    $id('pm_foto').addEventListener('change', function (e) {
+      var f = e.target.files[0];
+      fotoPmData = null;
+      if (!f) { return; }
+      fotoPmMemproses = true;
+      kecilkanFoto_(f, 800, function (hasil) {
+        fotoPmMemproses = false;
+        if (!hasil) { toast('Foto tidak bisa dibaca. Coba foto lain.'); e.target.value = ''; return; }
+        fotoPmData = hasil;
+        setPreviewFoto_(hasil.dataUrl);
+      });
+    });
 
     function loadSumberAnak() {
       if (sumberAnak.length) { isiWilayah_(); return; }
@@ -3117,6 +3177,8 @@
       $id('pm_sekolah').value = ((a.Sekolah || '') + (a.Kelas ? ' (' + a.Kelas + ')' : '')) || '-';
       $id('pm_jk').value = a.JenisKelamin || '-';
       $id('pm_umur').value = (a.Umur !== '' && a.Umur != null) ? a.Umur + ' tahun' : '-';
+      var pmFoto = cachedPenerimaList.filter(function (x) { return String(x.ID) === e.target.value; })[0];
+      setPreviewFoto_(fotoUrl_((pmFoto && pmFoto.Foto) || a.Foto));
       // Jika anak sudah terdaftar, tampilkan isian sebelumnya agar bisa diperbarui
       var pm = cachedPenerimaList.filter(function (x) { return String(x.ID) === e.target.value; })[0];
       if (pm) {
@@ -3141,6 +3203,7 @@
 
     $id('formPenerima').addEventListener('submit', function (e) {
       e.preventDefault();
+      if (fotoPmMemproses) { toast('Foto sedang diproses, coba lagi sebentar.'); return; }
       handleFormSubmit({
         form: this,
         loadingMsg: 'Mendaftarkan penerima...',
@@ -3152,6 +3215,8 @@
             program: $id('pm_program').value,
             donatur: $id('pm_donatur').value,
             anakId: $id('pm_anak').value,
+            fotoBase64: fotoPmData ? fotoPmData.base64 : '',
+            fotoMime: fotoPmData ? fotoPmData.mime : '',
             kontak: $id('pm_kontak').value,
             tinggi: $id('pm_tinggi').value,
             berat: $id('pm_berat').value,
@@ -3163,6 +3228,7 @@
           $id('pm_program').value = programTersimpan_.program;
           $id('pm_donatur').value = programTersimpan_.donatur;
           resetOrtuAnak_();
+          resetFotoPm_();
           $id('pm_wilayah').value = '';
           loadPenerimaTable();
         }
