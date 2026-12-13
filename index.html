@@ -1509,6 +1509,9 @@
 
               <label for="pm_jk">Jenis Kelamin (otomatis)</label>
               <input type="text" id="pm_jk" readonly tabindex="-1" placeholder="Terisi otomatis" style="opacity:.8;">
+
+              <label for="pm_kategori">Kategori Anak (otomatis)</label>
+              <input type="text" id="pm_kategori" readonly tabindex="-1" placeholder="Terisi otomatis" style="opacity:.8;">
             </div>
             <div>
               <label for="pm_umur">Umur (otomatis)</label>
@@ -2789,7 +2792,7 @@
         var jk = pm.JenisKelamin ? ' <small style="color:var(--muted)">(' + escapeHtml(pm.JenisKelamin) + ')</small>' : '';
         html += '<tr>' +
           '<td><input type="checkbox" class="cek-penerima pm-bebas" data-id="' + escapeHtml(String(pm.ID)) + '"' + (pilihanPenerima[String(pm.ID)] ? ' checked' : '') + '></td>' +
-          '<td><b>' + escapeHtml(pm.Nama || '-') + '</b>' + jk + (pm.Arsip ? ' <small style="color:var(--muted)">[arsip]</small>' : '') + '</td>' +
+          '<td><b>' + escapeHtml(pm.Nama || '-') + '</b>' + jk + (pm.Arsip ? ' <small style="color:var(--muted)">[arsip]</small>' : '') + (pm.KategoriAnak ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.KategoriAnak) + '</small>' : '') + '</td>' +
           '<td>' + escapeHtml(pm.Wilayah || '-') + '</td>' +
           '<td>' + escapeHtml(sekolahKelas) + '</td>' +
           '<td>' + (pm.Umur !== '' && pm.Umur != null ? escapeHtml(String(pm.Umur)) + ' th' : '-') + '</td>' +
@@ -2829,6 +2832,7 @@
           '- Tinggi Badan (cm) : ' + (pm.Tinggi || '-') + '\n' +
           '- Berat Badan (kg) : ' + (pm.Berat || '-') + '\n' +
           '- Pendidikan / Kelas : ' + (((pm.Sekolah || '') + (pm.Kelas ? ' (' + pm.Kelas + ')' : '')) || '-') + '\n' +
+          '- Kategori Anak : ' + (pm.KategoriAnak || '-') + '\n' +
           '- Kategori Ukuran (Anak / Remaja / Dewasa) : ' + kategoriUkuran(pm.Umur) + '\n' +
           '- Size (S / M / L / XL) : ' + (pm.Size || '-');
       }).join('\n\n');
@@ -2927,6 +2931,7 @@
       KATEGORI.forEach(function (k) { mat[k] = {}; kolom.forEach(function (c) { mat[k][c] = 0; }); });
       var jkL = 0, jkP = 0, jkX = 0;
       var perWil = [];
+      var katY = 0, katP = 0, katD = 0, katX = 0;
       var idxWil = {};
 
       urut.forEach(function (pm) {
@@ -2937,6 +2942,12 @@
 
         var jk = String(pm.JenisKelamin || '').trim().charAt(0).toUpperCase();
         if (jk === 'L') jkL++; else if (jk === 'P') jkP++; else jkX++;
+
+        var kl = String(pm.KategoriAnak || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!kl.length) katX++;
+        if (kl.indexOf('Yatim') !== -1) katY++;
+        if (kl.indexOf('Yatim Piatu') !== -1) katP++;
+        if (kl.indexOf('Disabilitas') !== -1) katD++;
 
         var w = String(pm.Wilayah || '').trim() || 'Belum ada wilayah';
         if (idxWil[w] === undefined) { idxWil[w] = perWil.length; perWil.push({ nama: w, n: 0 }); }
@@ -2976,6 +2987,9 @@
           '<div class="rk-sub" style="margin-top:10px;">Jenis Kelamin</div>' +
           '<table class="data"><tr><th>Laki-laki</th><th>Perempuan</th>' + (jkX ? '<th>Belum diisi</th>' : '') + '</tr>' +
           '<tr><td class="c">' + jkL + '</td><td class="c">' + jkP + '</td>' + (jkX ? '<td class="c">' + jkX + '</td>' : '') + '</tr></table>' +
+          '<div class="rk-sub" style="margin-top:10px;">Kategori Anak</div>' +
+          '<table class="data"><tr><th>Yatim</th><th>Yatim Piatu</th><th>Disabilitas</th>' + (katX ? '<th>Belum diisi</th>' : '') + '</tr>' +
+          '<tr><td class="c">' + katY + '</td><td class="c">' + katP + '</td><td class="c">' + katD + '</td>' + (katX ? '<td class="c">' + katX + '</td>' : '') + '</tr></table>' +
         '</td></tr></table>' +
         '<div class="rk-sub" style="margin-top:14px;">Rincian Data Anak</div>' +
         '</div>';
@@ -2983,7 +2997,7 @@
 
     function buatHtmlPengajuan_(list, kepada, denganFoto, kegiatan) {
       if (denganFoto === undefined) denganFoto = true;
-      var jmlKolom = denganFoto ? 11 : 10;
+      var jmlKolom = denganFoto ? 12 : 11;
       var tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
       var e = escapeHtml;
       var urut = urutkanPenerima_(list);
@@ -3021,6 +3035,7 @@
           '<td class="c">' + e(String(pm.Tinggi || '-')) + '</td>' +
           '<td class="c">' + e(String(pm.Berat || '-')) + '</td>' +
           '<td>' + e(pend) + '</td>' +
+          '<td class="c">' + e(pm.KategoriAnak || '-') + '</td>' +
           '<td class="c">' + kategoriUkuran(pm.Umur) + '</td>' +
           '<td class="c">' + e(pm.Size || '-') + '</td>' +
           '</tr>';
@@ -3066,9 +3081,9 @@
         (programTxt ? '<div class="prog">' + e(programTxt) + '</div>' : '') +
         '<p class="sub">' + (kepada ? 'Ditujukan kepada: <b>' + e(kepada) + '</b> &nbsp;|&nbsp; ' : '') + (donaturTxt ? 'Donatur: <b>' + e(donaturTxt) + '</b> &nbsp;|&nbsp; ' : '') + 'Tanggal: ' + tgl + ' &nbsp;|&nbsp; Jumlah anak: ' + list.length + '</p>' +
         buatRingkasanPengajuan_(urut) +
-        '<table class="data"><colgroup><col style="width:5%">' + (denganFoto ? '<col style="width:8%">' : '') + '<col style="width:' + (denganFoto ? 16 : 20) + '%"><col style="width:' + (denganFoto ? 16 : 20) + '%"><col style="width:5%"><col style="width:6%"><col style="width:7%"><col style="width:7%"><col style="width:' + (denganFoto ? 16 : 16) + '%"><col style="width:8%"><col style="width:6%"></colgroup><thead><tr>' +
+        '<table class="data"><colgroup><col style="width:4%">' + (denganFoto ? '<col style="width:8%">' : '') + '<col style="width:' + (denganFoto ? 14 : 18) + '%"><col style="width:' + (denganFoto ? 14 : 18) + '%"><col style="width:4%"><col style="width:5%"><col style="width:6%"><col style="width:6%"><col style="width:15%"><col style="width:10%"><col style="width:8%"><col style="width:6%"></colgroup><thead><tr>' +
         '<th>No</th>' + (denganFoto ? '<th>Foto</th>' : '') + '<th>Nama Anak</th><th>Nama Alm. (Ayah/Ibu)</th><th>L/P</th><th>Usia</th>' +
-        '<th>TB (cm)</th><th>BB (kg)</th><th>Pendidikan / Kelas</th><th>Kategori Ukuran</th><th>Size</th>' +
+        '<th>TB (cm)</th><th>BB (kg)</th><th>Pendidikan / Kelas</th><th>Kategori Anak</th><th>Kategori Ukuran</th><th>Size</th>' +
         '</tr></thead><tbody>' + baris + '</tbody></table>' +
         '<div class="ttd">Tangerang, ' + tgl + '<br>Pengurus Yayasan Salam Satu Aspal<div style="height:70px;"></div>(................................)</div>' +
         '</div></body></html>';
@@ -3102,7 +3117,7 @@
     function opsiKosong_(label) { return '<option value="">' + escapeHtml(label) + '</option>'; }
 
     function resetAutoFields_() {
-      ['pm_sekolah', 'pm_jk', 'pm_umur'].forEach(function (i) { $id(i).value = ''; });
+      ['pm_sekolah', 'pm_jk', 'pm_kategori', 'pm_umur'].forEach(function (i) { $id(i).value = ''; });
       resetFotoPm_();
     }
 
@@ -3267,6 +3282,7 @@
       if (!a) return;
       $id('pm_sekolah').value = ((a.Sekolah || '') + (a.Kelas ? ' (' + a.Kelas + ')' : '')) || '-';
       $id('pm_jk').value = a.JenisKelamin || '-';
+      $id('pm_kategori').value = a.KategoriAnak || '-';
       $id('pm_umur').value = (a.Umur !== '' && a.Umur != null) ? a.Umur + ' tahun' : '-';
       var pmFoto = cachedPenerimaList.filter(function (x) { return String(x.ID) === e.target.value; })[0];
       setPreviewFoto_(fotoUrl_((pmFoto && pmFoto.Foto) || a.Foto));
