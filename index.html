@@ -2896,13 +2896,26 @@
       }, maksMs);
     }
 
+    // Ambil ID file Drive dari berbagai bentuk link (/d/ID, ?id=ID, lh3 /d/ID, atau ID saja)
+    function idDrive_(link) {
+      var l = String(link || '').trim();
+      if (!l) return '';
+      var m = l.match(/\/d\/([-\w]{20,})/) || l.match(/[?&]id=([-\w]{20,})/) || l.match(/^([-\w]{25,})$/);
+      return m ? m[1] : '';
+    }
     // Ubah link Google Drive (atau link gambar langsung) menjadi URL gambar yang bisa dicetak
     function fotoUrl_(link) {
       var l = String(link || '').trim();
       if (!l) return '';
-      var m = l.match(/\/d\/([-\w]{20,})/) || l.match(/[?&]id=([-\w]{20,})/);
-      if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w300';
+      var id = idDrive_(l);
+      if (id) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w300';
       return /^https?:\/\//i.test(l) ? l : '';
+    }
+    // Alamat cadangan (dicoba berurutan kalau alamat utama gagal dimuat), dipisah tanda |
+    function fotoAlt_(link) {
+      var id = idDrive_(link);
+      if (!id) return '';
+      return 'https://lh3.googleusercontent.com/d/' + id + '=w300|https://drive.google.com/uc?export=view&id=' + id;
     }
 
     // Urutkan per wilayah (A-Z, wilayah kosong di akhir), lalu per nama anak (A-Z)
@@ -3034,7 +3047,7 @@
         var pend = ((pm.Sekolah || '') + (pm.Kelas ? ' (' + pm.Kelas + ')' : '')) || '-';
         baris += '<tr>' +
           '<td class="c">' + noWil + '</td>' +
-          (!denganFoto ? '' : '<td class="c">' + (fotoUrl_(pm.Foto) ? '<img class="foto" src="' + e(fotoUrl_(pm.Foto)) + '" alt="Foto" onerror="this.style.visibility=\'hidden\'">' : '-') + '</td>') +
+          (!denganFoto ? '' : '<td class="c">' + (fotoUrl_(pm.Foto) ? '<img class="foto" src="' + e(fotoUrl_(pm.Foto)) + '" data-alt="' + e(fotoAlt_(pm.Foto)) + '" alt="Foto" onerror="var d=this.dataset,l=(d.alt||\'\').split(\'|\'),n=+d.n||0;if(n<l.length&&l[n]){d.n=n+1;this.src=l[n];}else{this.style.visibility=\'hidden\';}">' : '-') + '</td>') +
           '<td><b>' + e(pm.Nama || '-') + '</b></td>' +
           '<td>' + e(pm.NamaOrtuAlm || '-') + '</td>' +
           '<td class="c">' + e(pm.JenisKelamin || '-') + '</td>' +
