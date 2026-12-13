@@ -1498,6 +1498,37 @@
       </div>
 
       <div class="card">
+        <div class="card-header">
+          <h3>Catat Ukuran Anak (untuk Donasi Barang)</h3>
+          <p>Isi tinggi, berat, dan size baju anak. Data ini dipakai saat donatur meminta daftar anak.</p>
+        </div>
+        <form id="formUkuran">
+          <div class="grid-2">
+            <div>
+              <label for="uk_anak">Pilih Anak</label>
+              <select id="uk_anak" required></select>
+
+              <label for="uk_size">Size Baju</label>
+              <select id="uk_size">
+                <option value="">-- Pilih Size --</option>
+                <option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
+              </select>
+            </div>
+            <div>
+              <label for="uk_tinggi">Tinggi Badan (cm)</label>
+              <input type="number" id="uk_tinggi" class="mono" min="30" max="220" step="0.1">
+
+              <label for="uk_berat">Berat Badan (kg)</label>
+              <input type="number" id="uk_berat" class="mono" min="3" max="200" step="0.1">
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn">Simpan Ukuran</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
         <div class="card-header" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
           <div>
             <h3>Direktori Penerima Manfaat</h3>
@@ -1508,14 +1539,23 @@
             <input type="text" id="searchPenerima" placeholder="Cari nama, wilayah, sekolah...">
           </div>
         </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:0 0 12px;">
+          <button type="button" class="btn" id="btnSalinDonatur">Salin Data untuk Donatur</button>
+          <button type="button" class="btn" id="btnCetakPengajuan">Cetak / PDF Pengajuan</button>
+          <input type="text" id="namaDonatur" placeholder="Ditujukan kepada (opsional)" style="max-width:240px; margin:0;">
+          <span id="infoDipilih" style="font-size:13px; color:var(--muted);">Belum ada anak dipilih</span>
+        </div>
         <div class="table-container">
           <table id="tabelPenerima">
             <thead>
               <tr>
+                <th style="width:32px;"><input type="checkbox" id="cekSemuaPenerima" title="Pilih semua yang tampil"></th>
                 <th>Nama</th>
                 <th>Wilayah</th>
                 <th>Sekolah &amp; Kelas</th>
+                <th>Umur</th>
                 <th>Nama Alm/Ortu</th>
+                <th>TB / BB / Size</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -2700,11 +2740,12 @@
 
     function loadPenerimaTable() {
       var tbody = document.querySelector('#tabelPenerima tbody');
-      tbody.innerHTML = '<tr><td colspan="4" class="empty">Memuat data penerima manfaat...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">Memuat data penerima manfaat...</td></tr>';
       callBackend('getAllPenerima').then(function (res) {
         if (!res.success) { showError(res); return; }
         cachedPenerimaList = res.data || [];
         renderPenerimaTable(cachedPenerimaList);
+        loadUkuranOptions();
       });
     }
 
@@ -2720,22 +2761,333 @@
       });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="empty">' + (q ? 'Tidak ada penerima yang cocok dengan pencarian.' : 'Belum ada data penerima manfaat.') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">' + (q ? 'Tidak ada penerima yang cocok dengan pencarian.' : 'Belum ada data penerima manfaat.') + '</td></tr>';
         return;
       }
 
       var html = '';
       filtered.forEach(function (pm) {
         var sekolahKelas = (pm.Sekolah || '-') + (pm.Kelas ? ' (' + pm.Kelas + ')' : '');
+        var ukuran = (pm.Tinggi ? pm.Tinggi + ' cm' : '-') + ' / ' + (pm.Berat ? pm.Berat + ' kg' : '-') + ' / ' + (pm.Size || '-');
+        var jk = pm.JenisKelamin ? ' <small style="color:var(--muted)">(' + escapeHtml(pm.JenisKelamin) + ')</small>' : '';
         html += '<tr>' +
-          '<td><b>' + escapeHtml(pm.Nama || '-') + '</b></td>' +
+          '<td><input type="checkbox" class="cek-penerima" data-id="' + escapeHtml(String(pm.ID)) + '"' + (pilihanPenerima[String(pm.ID)] ? ' checked' : '') + '></td>' +
+          '<td><b>' + escapeHtml(pm.Nama || '-') + '</b>' + jk + '</td>' +
           '<td>' + escapeHtml(pm.Wilayah || '-') + '</td>' +
           '<td>' + escapeHtml(sekolahKelas) + '</td>' +
+          '<td>' + (pm.Umur !== '' && pm.Umur != null ? escapeHtml(String(pm.Umur)) + ' th' : '-') + '</td>' +
           '<td>' + escapeHtml(pm.NamaOrtuAlm || '-') + '</td>' +
+          '<td style="white-space:nowrap;">' + escapeHtml(ukuran) + '</td>' +
           '</tr>';
       });
       tbody.innerHTML = html;
+      updateInfoDipilih();
     }
+
+    // ---------- UKURAN ANAK & SALIN DATA UNTUK DONATUR ----------
+    var pilihanPenerima = {};
+
+    function updateInfoDipilih() {
+      var n = Object.keys(pilihanPenerima).filter(function (k) { return pilihanPenerima[k]; }).length;
+      var el = document.getElementById('infoDipilih');
+      if (el) el.textContent = n ? (n + ' anak dipilih') : 'Belum ada anak dipilih';
+    }
+
+    function kategoriUkuran(umur) {
+      var u = Number(umur);
+      if (umur === '' || umur == null || isNaN(u)) return '-';
+      if (u < 13) return 'Anak';
+      if (u < 18) return 'Remaja';
+      return 'Dewasa';
+    }
+
+    function formatDataDonatur(list) {
+      return list.map(function (pm, i) {
+        return (i + 1) + '. DATA ANAK\n' +
+          '- Nama Anak : ' + (pm.Nama || '-') + '\n' +
+          '- Nama Alm. (Ayah/Ibu) : ' + (pm.NamaOrtuAlm || '-') + '\n' +
+          '- Jenis Kelamin (L/P) : ' + (pm.JenisKelamin || '-') + '\n' +
+          '- Usia : ' + (pm.Umur !== '' && pm.Umur != null ? pm.Umur + ' tahun' : '-') + '\n' +
+          '- Tinggi Badan (cm) : ' + (pm.Tinggi || '-') + '\n' +
+          '- Berat Badan (kg) : ' + (pm.Berat || '-') + '\n' +
+          '- Pendidikan / Kelas : ' + (((pm.Sekolah || '') + (pm.Kelas ? ' (' + pm.Kelas + ')' : '')) || '-') + '\n' +
+          '- Kategori Ukuran (Anak / Remaja / Dewasa) : ' + kategoriUkuran(pm.Umur) + '\n' +
+          '- Size (S / M / L / XL) : ' + (pm.Size || '-');
+      }).join('\n\n');
+    }
+
+    document.getElementById('tabelPenerima').addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.classList && t.classList.contains('cek-penerima')) {
+        pilihanPenerima[t.getAttribute('data-id')] = t.checked;
+        updateInfoDipilih();
+      } else if (t.id === 'cekSemuaPenerima') {
+        document.querySelectorAll('#tabelPenerima .cek-penerima').forEach(function (cb) {
+          cb.checked = t.checked;
+          pilihanPenerima[cb.getAttribute('data-id')] = t.checked;
+        });
+        updateInfoDipilih();
+      }
+    });
+
+    document.getElementById('btnSalinDonatur').addEventListener('click', function () {
+      var terpilih = cachedPenerimaList.filter(function (pm) { return pilihanPenerima[String(pm.ID)]; });
+      if (!terpilih.length) { toast('Centang dulu anak yang akan ditawarkan ke donatur.'); return; }
+      var teks = formatDataDonatur(urutkanPenerima_(terpilih));
+      var selesai = function () { toast('Data ' + terpilih.length + ' anak disalin. Tinggal tempel di WhatsApp.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(teks).then(selesai).catch(function () { salinFallback(teks, selesai); });
+      } else {
+        salinFallback(teks, selesai);
+      }
+    });
+
+    // Cetak / simpan PDF surat pengajuan ke donatur (jendela cetak terpisah, tidak mengganggu CSS aplikasi)
+    // Tunggu semua foto selesai dimuat (maks. 10 detik) sebelum dialog cetak dibuka
+    function tungguGambar_(doc, selesai) {
+      var mulai = Date.now();
+      (function cek() {
+        var imgs = Array.prototype.slice.call(doc.images || []);
+        var belum = imgs.filter(function (im) { return !im.complete; }).length;
+        if (!belum || Date.now() - mulai > 10000) { setTimeout(selesai, 300); return; }
+        setTimeout(cek, 250);
+      })();
+    }
+
+    function bukaJendelaCetak_(htmlDoc) {
+      var w = null;
+      try { w = window.open('', '_blank'); } catch (e) {}
+      if (w && w.document) {
+        w.document.open(); w.document.write(htmlDoc); w.document.close();
+        tungguGambar_(w.document, function () { try { w.focus(); w.print(); } catch (e) {} });
+        return;
+      }
+      // Fallback jika popup diblokir: cetak lewat iframe tersembunyi
+      var f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      document.body.appendChild(f);
+      f.contentDocument.open(); f.contentDocument.write(htmlDoc); f.contentDocument.close();
+      tungguGambar_(f.contentDocument, function () {
+        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Gagal membuka dialog cetak.'); }
+        setTimeout(function () { document.body.removeChild(f); }, 3000);
+      });
+    }
+
+    // Ubah link Google Drive (atau link gambar langsung) menjadi URL gambar yang bisa dicetak
+    function fotoUrl_(link) {
+      var l = String(link || '').trim();
+      if (!l) return '';
+      var m = l.match(/\/d\/([-\w]{20,})/) || l.match(/[?&]id=([-\w]{20,})/);
+      if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w300';
+      return /^https?:\/\//i.test(l) ? l : '';
+    }
+
+    // Urutkan per wilayah (A-Z, wilayah kosong di akhir), lalu per nama anak (A-Z)
+    function kunciWilayah_(pm) { return String(pm.Wilayah || '').trim().toLowerCase(); }
+    function urutkanPenerima_(list) {
+      return list.slice().sort(function (a, b) {
+        var wa = kunciWilayah_(a), wb = kunciWilayah_(b);
+        if (wa !== wb) {
+          if (!wa) return 1;
+          if (!wb) return -1;
+          return wa.localeCompare(wb, 'id');
+        }
+        return String(a.Nama || '').toLowerCase().localeCompare(String(b.Nama || '').toLowerCase(), 'id');
+      });
+    }
+
+    // Ringkasan untuk halaman awal PDF: rekap ukuran baju, jenis kelamin, dan jumlah per wilayah
+    function buatRingkasanPengajuan_(urut) {
+      var e = escapeHtml;
+      var UKURAN = ['S', 'M', 'L', 'XL', 'XXL'];
+      var KATEGORI = ['Anak', 'Remaja', 'Dewasa', '-'];
+      var kolom = UKURAN.concat(['Belum diisi']);
+
+      // matriks kategori x size
+      var mat = {};
+      KATEGORI.forEach(function (k) { mat[k] = {}; kolom.forEach(function (c) { mat[k][c] = 0; }); });
+      var jkL = 0, jkP = 0, jkX = 0;
+      var perWil = [];
+      var idxWil = {};
+
+      urut.forEach(function (pm) {
+        var kat = kategoriUkuran(pm.Umur);
+        var sz = String(pm.Size || '').trim().toUpperCase();
+        if (UKURAN.indexOf(sz) === -1) sz = 'Belum diisi';
+        mat[kat][sz]++;
+
+        var jk = String(pm.JenisKelamin || '').trim().charAt(0).toUpperCase();
+        if (jk === 'L') jkL++; else if (jk === 'P') jkP++; else jkX++;
+
+        var w = String(pm.Wilayah || '').trim() || 'Belum ada wilayah';
+        if (idxWil[w] === undefined) { idxWil[w] = perWil.length; perWil.push({ nama: w, n: 0 }); }
+        perWil[idxWil[w]].n++;
+      });
+
+      var head = '<tr><th>Kategori</th>' + kolom.map(function (c) { return '<th>' + e(c) + '</th>'; }).join('') + '<th>Total</th></tr>';
+      var totKol = {}; kolom.forEach(function (c) { totKol[c] = 0; });
+      var isi = '';
+      KATEGORI.forEach(function (k) {
+        var tot = 0;
+        kolom.forEach(function (c) { tot += mat[k][c]; });
+        if (!tot) return; // sembunyikan kategori kosong
+        isi += '<tr><td><b>' + (k === '-' ? 'Usia belum diisi' : k) + '</b></td>' +
+          kolom.map(function (c) { totKol[c] += mat[k][c]; return '<td class="c">' + (mat[k][c] || '-') + '</td>'; }).join('') +
+          '<td class="c"><b>' + tot + '</b></td></tr>';
+      });
+      isi += '<tr class="tot"><td><b>Total</b></td>' +
+        kolom.map(function (c) { return '<td class="c"><b>' + (totKol[c] || '-') + '</b></td>'; }).join('') +
+        '<td class="c"><b>' + urut.length + '</b></td></tr>';
+
+      var wilRows = perWil.map(function (w) {
+        return '<tr><td>' + e(w.nama) + '</td><td class="c">' + w.n + '</td></tr>';
+      }).join('');
+
+      return '<div class="ringkasan">' +
+        '<div class="rk-judul">Ringkasan Pengajuan</div>' +
+        '<table class="rk-layout"><tr>' +
+        '<td style="width:58%; padding-right:14px;">' +
+          '<div class="rk-sub">Rekap Kebutuhan Ukuran Baju</div>' +
+          '<table class="data">' + head + isi + '</table>' +
+        '</td>' +
+        '<td style="width:42%;">' +
+          '<div class="rk-sub">Jumlah Anak per Wilayah</div>' +
+          '<table class="data"><tr><th>Wilayah</th><th>Anak</th></tr>' + wilRows +
+          '<tr class="tot"><td><b>Total</b></td><td class="c"><b>' + urut.length + '</b></td></tr></table>' +
+          '<div class="rk-sub" style="margin-top:10px;">Jenis Kelamin</div>' +
+          '<table class="data"><tr><th>Laki-laki</th><th>Perempuan</th>' + (jkX ? '<th>Belum diisi</th>' : '') + '</tr>' +
+          '<tr><td class="c">' + jkL + '</td><td class="c">' + jkP + '</td>' + (jkX ? '<td class="c">' + jkX + '</td>' : '') + '</tr></table>' +
+        '</td></tr></table>' +
+        '<div class="rk-sub" style="margin-top:14px;">Rincian Data Anak</div>' +
+        '</div>';
+    }
+
+    function buatHtmlPengajuan_(list, kepada) {
+      var tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      var e = escapeHtml;
+      var urut = urutkanPenerima_(list);
+      var baris = '';
+      var wilSekarang = null, noWil = 0;
+      urut.forEach(function (pm) {
+        var wil = String(pm.Wilayah || '').trim();
+        if (wil.toLowerCase() !== wilSekarang) {
+          wilSekarang = wil.toLowerCase();
+          noWil = 0;
+          var jumlah = urut.filter(function (x) { return kunciWilayah_(x) === wilSekarang; }).length;
+          baris += '<tr class="wil"><td colspan="11">Wilayah: ' + e(wil || 'Belum ada wilayah') + ' (' + jumlah + ' anak)</td></tr>';
+        }
+        noWil++;
+        var pend = ((pm.Sekolah || '') + (pm.Kelas ? ' (' + pm.Kelas + ')' : '')) || '-';
+        baris += '<tr>' +
+          '<td class="c">' + noWil + '</td>' +
+          '<td class="c">' + (fotoUrl_(pm.Foto) ? '<img class="foto" src="' + e(fotoUrl_(pm.Foto)) + '" alt="Foto" onerror="this.style.visibility=\'hidden\'">' : '-') + '</td>' +
+          '<td><b>' + e(pm.Nama || '-') + '</b></td>' +
+          '<td>' + e(pm.NamaOrtuAlm || '-') + '</td>' +
+          '<td class="c">' + e(pm.JenisKelamin || '-') + '</td>' +
+          '<td class="c">' + (pm.Umur !== '' && pm.Umur != null ? e(String(pm.Umur)) : '-') + '</td>' +
+          '<td class="c">' + e(String(pm.Tinggi || '-')) + '</td>' +
+          '<td class="c">' + e(String(pm.Berat || '-')) + '</td>' +
+          '<td>' + e(pend) + '</td>' +
+          '<td class="c">' + kategoriUkuran(pm.Umur) + '</td>' +
+          '<td class="c">' + e(pm.Size || '-') + '</td>' +
+          '</tr>';
+      });
+
+      return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Pengajuan Donasi - Yayasan Salam Satu Aspal</title>' +
+        '<style>' +
+        '@page { size: A4 landscape; margin: 14mm; }' +
+        'body { font-family: Arial, Helvetica, sans-serif; color:#0f172a; font-size:12px; margin:0; }' +
+        'table { border-collapse: collapse; width:100%; }' +
+        '.kop td { border:none; padding:4px; }' +
+        '.garis { border:none; border-top:3px solid #1e293b; border-bottom:1px solid #1e293b; padding:1px 0; margin:6px 0 16px; }' +
+        'h2 { text-align:center; margin:0 0 4px; text-transform:uppercase; font-size:16px; }' +
+        '.sub { text-align:center; margin:0 0 14px; color:#475569; }' +
+        '.data th, .data td { border:1px solid #000; padding:5px 6px; vertical-align:top; }' +
+        '.data th { background:#f1f5f9; -webkit-print-color-adjust:exact; print-color-adjust:exact; font-size:11px; }' +
+        '.data tr { page-break-inside: avoid; }' +
+        '.data thead { display: table-header-group; }' +
+        '.c { text-align:center; }' +
+        '.ringkasan { margin-bottom:6px; }' +
+        '.rk-judul { font-size:14px; font-weight:bold; margin:0 0 8px; color:#0f172a; }' +
+        '.rk-sub { font-size:12px; font-weight:bold; margin:0 0 4px; color:#334155; }' +
+        '.rk-layout, .rk-layout > tbody > tr > td { border:none; vertical-align:top; }' +
+        '.data tr.tot td { background:#f1f5f9; -webkit-print-color-adjust:exact; print-color-adjust:exact; }' +
+        '.foto { width:60px; height:80px; object-fit:cover; border:1px solid #94a3b8; display:block; margin:0 auto; }' +
+        '.data tr.wil td { background:#e2e8f0; font-weight:bold; font-size:12px; -webkit-print-color-adjust:exact; print-color-adjust:exact; page-break-after: avoid; }' +
+        '.ttd { width:260px; margin:30px 0 0 auto; text-align:center; page-break-inside: avoid; }' +
+        '</style></head><body>' +
+        '<table class="kop"><tr>' +
+        '<td style="width:90px;"><img src="https://github.com/yayasansalamsatuaspaldc-eng/yassa/blob/main/logo_yassa.png?raw=true" style="width:80px;height:80px;object-fit:contain;" alt="Logo"></td>' +
+        '<td style="text-align:center;"><div style="font-size:21px;font-weight:bold;text-transform:uppercase;color:#1e293b;">Yayasan Salam Satu Aspal</div>' +
+        '<div style="font-size:10px;color:#475569;line-height:1.4;margin-top:4px;">Akte Notaris No. 5 Tgl 02 Agustus 2022 | SK MENKUMHAM AHU-0024199.AH.01.12<br>Jalan H. Mean Raya No. 72 RT 001 RW 002, Karang Timur, Karang Tengah, Tangerang 15157 | Telp/WA: 081385009062</div></td>' +
+        '</tr></table><hr class="garis">' +
+        '<h2>Daftar Pengajuan Anak Yatim Penerima Bantuan</h2>' +
+        '<p class="sub">' + (kepada ? 'Ditujukan kepada: <b>' + e(kepada) + '</b> &nbsp;|&nbsp; ' : '') + 'Tanggal: ' + tgl + ' &nbsp;|&nbsp; Jumlah anak: ' + list.length + '</p>' +
+        buatRingkasanPengajuan_(urut) +
+        '<table class="data"><thead><tr>' +
+        '<th>No</th><th>Foto</th><th>Nama Anak</th><th>Nama Alm. (Ayah/Ibu)</th><th>L/P</th><th>Usia</th>' +
+        '<th>TB (cm)</th><th>BB (kg)</th><th>Pendidikan / Kelas</th><th>Kategori Ukuran</th><th>Size</th>' +
+        '</tr></thead><tbody>' + baris + '</tbody></table>' +
+        '<div class="ttd">Tangerang, ' + tgl + '<br>Pengurus Yayasan Salam Satu Aspal<div style="height:70px;"></div>(................................)</div>' +
+        '</body></html>';
+    }
+
+    document.getElementById('btnCetakPengajuan').addEventListener('click', function () {
+      var terpilih = cachedPenerimaList.filter(function (pm) { return pilihanPenerima[String(pm.ID)]; });
+      if (!terpilih.length) { toast('Centang dulu anak yang akan diajukan ke donatur.'); return; }
+      var kepada = document.getElementById('namaDonatur').value.trim();
+      bukaJendelaCetak_(buatHtmlPengajuan_(terpilih, kepada));
+      toast('Pada dialog cetak, pilih "Simpan sebagai PDF".');
+    });
+
+    function salinFallback(teks, cb) {
+      var ta = document.createElement('textarea');
+      ta.value = teks; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); cb(); } catch (e) { toast('Gagal menyalin. Salin manual dari tabel.'); }
+      document.body.removeChild(ta);
+    }
+
+    // Form ukuran: isi otomatis jika anak sudah punya data
+    function loadUkuranOptions() {
+      var sel = document.getElementById('uk_anak');
+      if (!sel) return;
+      var cur = sel.value;
+      sel.innerHTML = '<option value="">-- Pilih Anak --</option>';
+      cachedPenerimaList.forEach(function (pm) {
+        sel.innerHTML += '<option value="' + escapeHtml(String(pm.ID)) + '">' + escapeHtml(pm.Nama) + (pm.Wilayah ? ' - ' + escapeHtml(pm.Wilayah) : '') + '</option>';
+      });
+      sel.value = cur;
+    }
+
+    document.getElementById('uk_anak').addEventListener('change', function (e) {
+      var pm = cachedPenerimaList.filter(function (x) { return String(x.ID) === e.target.value; })[0] || {};
+      document.getElementById('uk_tinggi').value = pm.Tinggi || '';
+      document.getElementById('uk_berat').value = pm.Berat || '';
+      document.getElementById('uk_size').value = pm.Size || '';
+    });
+
+    document.getElementById('formUkuran').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var sel = document.getElementById('uk_anak');
+      var namaAnak = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text.split(' - ')[0] : '';
+      handleFormSubmit({
+        form: this,
+        loadingMsg: 'Menyimpan ukuran anak...',
+        action: 'saveUkuranAnak',
+        successMsg: 'Ukuran anak berhasil disimpan.',
+        buildData: function () {
+          return {
+            anakId: sel.value,
+            nama: namaAnak,
+            tinggi: document.getElementById('uk_tinggi').value,
+            berat: document.getElementById('uk_berat').value,
+            size: document.getElementById('uk_size').value
+          };
+        },
+        onSuccess: function () { loadPenerimaTable(); }
+      });
+    });
 
     var searchPenerimaInput = document.getElementById('searchPenerima');
     if (searchPenerimaInput) {
