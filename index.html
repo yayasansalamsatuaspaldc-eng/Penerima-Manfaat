@@ -1487,6 +1487,13 @@
           </div>
           <div class="grid-2">
             <div>
+              <label for="pm_kegiatan">Kegiatan / Deskripsi Program (opsional)</label>
+              <select id="pm_kegiatan"><option value="">-- Pilih kegiatan --</option></select>
+            </div>
+            <div></div>
+          </div>
+          <div class="grid-2">
+            <div>
               <label for="pm_wilayah">Wilayah (opsional, untuk menyaring)</label>
               <select id="pm_wilayah"></select>
 
@@ -1550,6 +1557,7 @@
           <button type="button" class="btn" id="btnSalinDonatur">Salin Data untuk Donatur</button>
           <button type="button" class="btn" id="btnCetakPengajuan">Cetak / PDF Pengajuan</button>
           <input type="text" id="namaDonatur" class="pm-bebas" placeholder="Ditujukan kepada (opsional)" style="max-width:240px; margin:0;">
+          <select id="pg_kegiatan" class="pm-bebas" style="max-width:340px; margin:0;"><option value="">-- Kegiatan / deskripsi (opsional) --</option></select>
           <span id="infoDipilih" style="font-size:13px; color:var(--muted);">Belum ada anak dipilih</span>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:0 0 12px;">
@@ -1558,6 +1566,7 @@
             <option>GOPAY</option><option>SAPA</option><option>BASO</option><option>PEDAS</option><option>BADIK</option><option>BATAN</option><option>LAINNYA</option>
             <option value="__lama">Data lama (tanpa program)</option>
           </select>
+          <select id="filterKegiatanPenerima" class="pm-bebas" style="max-width:380px; margin:0;"><option value="">Semua Kegiatan</option></select>
           <label style="display:flex; align-items:center; gap:6px; margin:0; font-size:13px;"><input type="checkbox" id="filterArsip" class="pm-bebas"> Tampilkan arsip</label>
           <label style="display:flex; align-items:center; gap:6px; margin:0; font-size:13px;"><input type="checkbox" id="pdfFoto" class="pm-bebas" checked> Sertakan foto di PDF</label>
           <button type="button" class="btn" id="btnKosongkanPilihan" style="background:transparent; border:1px solid currentColor; color:inherit;">Kosongkan pilihan</button>
@@ -2751,18 +2760,20 @@
       var q = qEl ? qEl.value.trim().toLowerCase() : '';
 
       var fProg = $id('filterProgramPenerima') ? $id('filterProgramPenerima').value : '';
+      var fKeg = $id('filterKegiatanPenerima') ? $id('filterKegiatanPenerima').value : '';
       var tampilArsip = $id('filterArsip') && $id('filterArsip').checked;
       var filtered = (list || []).filter(function (pm) {
         if (pm.Arsip && !tampilArsip) return false;
         if (fProg === '__lama') { if (pm.Program) return false; }
         else if (fProg && String(pm.Program || '').toUpperCase() !== fProg) return false;
+        if (fKeg && String(pm.Kegiatan || '').trim() !== fKeg) return false;
         if (!q) return true;
-        var text = ((pm.Nama || '') + ' ' + (pm.Wilayah || '') + ' ' + (pm.Sekolah || '') + ' ' + (pm.Kelas || '') + ' ' + (pm.NamaOrtuAlm || '') + ' ' + (pm.Program || '') + ' ' + (pm.NamaDonatur || '')).toLowerCase();
+        var text = ((pm.Nama || '') + ' ' + (pm.Wilayah || '') + ' ' + (pm.Sekolah || '') + ' ' + (pm.Kelas || '') + ' ' + (pm.NamaOrtuAlm || '') + ' ' + (pm.Program || '') + ' ' + (pm.Kegiatan || '') + ' ' + (pm.NamaDonatur || '')).toLowerCase();
         return text.indexOf(q) !== -1;
       });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">' + ((q || fProg) ? 'Tidak ada penerima yang cocok dengan pencarian/filter.' : 'Belum ada penerima terdaftar. Daftarkan lewat form di atas.') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">' + ((q || fProg || fKeg) ? 'Tidak ada penerima yang cocok dengan pencarian/filter.' : 'Belum ada penerima terdaftar. Daftarkan lewat form di atas.') + '</td></tr>';
         return;
       }
 
@@ -2779,7 +2790,7 @@
           '<td>' + (pm.Umur !== '' && pm.Umur != null ? escapeHtml(String(pm.Umur)) + ' th' : '-') + '</td>' +
           '<td>' + escapeHtml(pm.NamaOrtuAlm || '-') + '</td>' +
           '<td style="white-space:nowrap;">' + escapeHtml(ukuran) + '</td>' +
-          '<td>' + (pm.Program ? '<b>' + escapeHtml(pm.Program) + '</b>' : '-') + (pm.NamaDonatur ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.NamaDonatur) + '</small>' : '') + '</td>' +
+          '<td>' + (pm.Program ? '<b>' + escapeHtml(pm.Program) + '</b>' : '-') + (pm.Kegiatan ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.Kegiatan) + '</small>' : '') + (pm.NamaDonatur ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.NamaDonatur) + '</small>' : '') + '</td>' +
           '</tr>';
       });
       tbody.innerHTML = html;
@@ -2965,7 +2976,7 @@
         '</div>';
     }
 
-    function buatHtmlPengajuan_(list, kepada, denganFoto) {
+    function buatHtmlPengajuan_(list, kepada, denganFoto, kegiatan) {
       if (denganFoto === undefined) denganFoto = true;
       var jmlKolom = denganFoto ? 11 : 10;
       var tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -2976,7 +2987,7 @@
         urut.forEach(function (x) { var v = String(x[f] || '').trim(); if (v && !seen[v.toLowerCase()]) { seen[v.toLowerCase()] = 1; out.push(v); } });
         return out.join(', ');
       };
-      var programTxt = uniq('Program');
+      var programTxt = String(kegiatan || '').trim() || uniq('Program'); // pilihan kegiatan menggantikan label program
       var donaturTxt = uniq('NamaDonatur');
       var baris = '';
       var wilSekarang = null, noWil = 0;
@@ -3007,15 +3018,15 @@
 
       return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Pengajuan Donasi - Yayasan Salam Satu Aspal</title>' +
         '<style>' +
-        '@page { size: A4 landscape; margin: 14mm; }' +
-        'body { font-family: Arial, Helvetica, sans-serif; color:#0f172a; font-size:12px; margin:0; }' +
+        '@page { size: A4 portrait; margin: 12mm; }' +
+        'body { font-family: Arial, Helvetica, sans-serif; color:#0f172a; font-size:10px; margin:0; }' +
         'table { border-collapse: collapse; width:100%; }' +
         '.kop td { border:none; padding:4px; }' +
         '.garis { border:none; border-top:3px solid #1e293b; border-bottom:1px solid #1e293b; padding:1px 0; margin:6px 0 16px; }' +
         'h2 { text-align:center; margin:0 0 4px; text-transform:uppercase; font-size:16px; }' +
         '.sub { text-align:center; margin:0 0 14px; color:#475569; }' +
-        '.data th, .data td { border:1px solid #000; padding:5px 6px; vertical-align:top; }' +
-        '.data th { background:#f1f5f9; -webkit-print-color-adjust:exact; print-color-adjust:exact; font-size:11px; }' +
+        '.data th, .data td { border:1px solid #000; padding:3px 4px; vertical-align:top; }' +
+        '.data th { background:#f1f5f9; -webkit-print-color-adjust:exact; print-color-adjust:exact; font-size:9px; }' +
         '.data tr { page-break-inside: avoid; }' +
         '.data thead { display: table-header-group; }' +
         '.c { text-align:center; }' +
@@ -3024,7 +3035,7 @@
         '.rk-sub { font-size:12px; font-weight:bold; margin:0 0 4px; color:#334155; }' +
         '.rk-layout, .rk-layout > tbody > tr > td { border:none; vertical-align:top; }' +
         '.data tr.tot td { background:#f1f5f9; -webkit-print-color-adjust:exact; print-color-adjust:exact; }' +
-        '.foto { width:60px; height:80px; object-fit:cover; border:1px solid #94a3b8; display:block; margin:0 auto; }' +
+        '.foto { width:42px; height:56px; object-fit:cover; border:1px solid #94a3b8; display:block; margin:0 auto; }' +
         '.data tr.wil td { background:#e2e8f0; font-weight:bold; font-size:12px; -webkit-print-color-adjust:exact; print-color-adjust:exact; page-break-after: avoid; }' +
         '.ttd { width:260px; margin:30px 0 0 auto; text-align:center; page-break-inside: avoid; }' +
         '</style></head><body>' +
@@ -3048,9 +3059,10 @@
       var terpilih = cachedPenerimaList.filter(function (pm) { return pilihanPenerima[String(pm.ID)]; });
       if (!terpilih.length) { toast('Centang dulu anak yang akan diajukan ke donatur.'); return; }
       var kepada = document.getElementById('namaDonatur').value.trim();
+      var kegiatan = ($id('pg_kegiatan') ? $id('pg_kegiatan').value : '') || ($id('filterKegiatanPenerima') ? $id('filterKegiatanPenerima').value : '');
       var denganFoto = $id('pdfFoto').checked;
       var maksMs = denganFoto ? Math.min(90000, 10000 + terpilih.length * 500) : 3000;
-      bukaJendelaCetak_(buatHtmlPengajuan_(terpilih, kepada, denganFoto), maksMs);
+      bukaJendelaCetak_(buatHtmlPengajuan_(terpilih, kepada, denganFoto, kegiatan), maksMs);
       toast('Pada dialog cetak, pilih "Simpan sebagai PDF".');
     });
 
@@ -3064,7 +3076,7 @@
 
     // ---------- FORM PENDAFTARAN BERTINGKAT: Wilayah -> Orang Tua (Alm.) -> Anak ----------
     var sumberAnak = [];
-    var programTersimpan_ = { program: '', donatur: '' };
+    var programTersimpan_ = { program: '', donatur: '', kegiatan: '' };
 
     function $id(i) { return document.getElementById(i); }
     function kunciTeks_(t) { return String(t || '').trim().toLowerCase(); }
@@ -3248,6 +3260,7 @@
         $id('pm_size').value = pm.Size || '';
         if (pm.Program) $id('pm_program').value = pm.Program;
         if (pm.NamaDonatur) $id('pm_donatur').value = pm.NamaDonatur;
+        if (pm.Kegiatan) $id('pm_kegiatan').value = pm.Kegiatan;
       }
     });
 
@@ -3270,10 +3283,11 @@
         action: 'daftarPenerima',
         successMsg: 'Penerima berhasil didaftarkan.',
         buildData: function () {
-          programTersimpan_ = { program: $id('pm_program').value, donatur: $id('pm_donatur').value };
+          programTersimpan_ = { program: $id('pm_program').value, donatur: $id('pm_donatur').value, kegiatan: $id('pm_kegiatan').value };
           return {
             program: $id('pm_program').value,
             donatur: $id('pm_donatur').value,
+            kegiatan: $id('pm_kegiatan').value,
             anakId: $id('pm_anak').value,
             fotoBase64: fotoPmData ? fotoPmData.base64 : '',
             fotoMime: fotoPmData ? fotoPmData.mime : '',
@@ -3287,6 +3301,7 @@
           // Program & donatur dipertahankan agar bisa langsung input anak berikutnya untuk donatur yang sama
           $id('pm_program').value = programTersimpan_.program;
           $id('pm_donatur').value = programTersimpan_.donatur;
+          $id('pm_kegiatan').value = programTersimpan_.kegiatan;
           $id('pm_wilayah').value = '';
           resetOrtuAnak_();
           resetFotoPm_();
@@ -3301,6 +3316,7 @@
     }
 
     $id('filterProgramPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
+    $id('filterKegiatanPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
     $id('filterArsip').addEventListener('change', function (e) {
       $id('btnPulihkan').style.display = e.target.checked ? '' : 'none';
       renderPenerimaTable(cachedPenerimaList);
@@ -3347,6 +3363,19 @@
             var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
             sel.innerHTML += '<option value="' + escapeHtml(p.ID) + '">' + escapeHtml(label) + '</option>';
           });
+        });
+        // Pilihan kegiatan (nilai = teks label, bukan ID): judul cetak, form pendaftaran, dan filter daftar
+        [['pg_kegiatan', '-- Kegiatan / deskripsi (opsional) --'], ['pm_kegiatan', '-- Pilih kegiatan --'], ['filterKegiatanPenerima', 'Semua Kegiatan']].forEach(function (x) {
+          var selKg = document.getElementById(x[0]);
+          if (!selKg) return;
+          var dipilih = selKg.value;
+          selKg.innerHTML = '<option value="">' + x[1] + '</option>';
+          res.data.forEach(function (p) {
+            var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
+            var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
+            selKg.innerHTML += '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
+          });
+          selKg.value = dipilih;
         });
       });
     }
