@@ -2749,6 +2749,7 @@
       callBackend('getAllPenerima').then(function (res) {
         if (!res.success) { showError(res); return; }
         cachedPenerimaList = res.data || [];
+        refreshKegiatanOptions_();
         renderPenerimaTable(cachedPenerimaList);
         refreshStatusTerdaftar_();
       });
@@ -3383,25 +3384,36 @@
             sel.innerHTML += '<option value="' + escapeHtml(p.ID) + '">' + escapeHtml(label) + '</option>';
           });
         });
-        // Pilihan kegiatan (nilai = teks label, bukan ID): hanya program yang berstatus Aktif di sheet Program
-        var aktif = res.data.filter(function (p) { return !p.Status || String(p.Status).trim().toLowerCase() === 'aktif'; });
-        kegiatanProgramMap_ = {};
-        aktif.forEach(function (p) {
-          var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
-          var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
-          kegiatanProgramMap_[label] = nm.toUpperCase();
-        });
-        [['pg_kegiatan', '-- Kegiatan / deskripsi (opsional) --'], ['pm_kegiatan', '-- Pilih kegiatan --'], ['filterKegiatanPenerima', 'Semua Kegiatan']].forEach(function (x) {
-          var selKg = document.getElementById(x[0]);
-          if (!selKg) return;
-          var dipilih = selKg.value;
-          selKg.innerHTML = '<option value="">' + x[1] + '</option>';
-          Object.keys(kegiatanProgramMap_).forEach(function (label) {
-            selKg.innerHTML += '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
-          });
-          selKg.value = dipilih;
-        });
-        if ($id('filterKegiatanPenerima') && typeof renderPenerimaTable === 'function' && cachedPenerimaList) renderPenerimaTable(cachedPenerimaList);
+        programCache_ = res.data || [];
+        refreshKegiatanOptions_();
+      });
+    }
+
+    // Isi dropdown kegiatan dari: (1) program berstatus Aktif di sheet Program (jika tidak ada yang aktif, semua program),
+    // (2) kegiatan yang sudah tercatat pada data penerima. Nilai opsi = teks label.
+    var programCache_ = [];
+    function refreshKegiatanOptions_() {
+      var peta = {};
+      var aktif = programCache_.filter(function (p) { return String(p.Status || '').trim().toLowerCase() === 'aktif'; });
+      var sumber = aktif.length ? aktif : programCache_;
+      sumber.forEach(function (p) {
+        var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
+        var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
+        if (label) peta[label] = nm.toUpperCase();
+      });
+      (cachedPenerimaList || []).forEach(function (pm) {
+        var k = String(pm.Kegiatan || '').trim();
+        if (k && peta[k] === undefined) peta[k] = String(pm.Program || '').trim().toUpperCase();
+      });
+      kegiatanProgramMap_ = peta;
+      [['pg_kegiatan', '-- Kegiatan / deskripsi (opsional) --'], ['pm_kegiatan', '-- Pilih kegiatan --'], ['filterKegiatanPenerima', 'Semua Kegiatan']].forEach(function (x) {
+        var selKg = document.getElementById(x[0]);
+        if (!selKg) return;
+        var dipilih = selKg.value;
+        var h = '<option value="">' + x[1] + '</option>';
+        Object.keys(peta).forEach(function (label) { h += '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>'; });
+        selKg.innerHTML = h;
+        selKg.value = dipilih;
       });
     }
 
