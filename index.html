@@ -1474,7 +1474,7 @@
               <label for="pm_program">Nama Program</label>
               <select id="pm_program" required>
                 <option value="">-- Pilih Program --</option>
-                <option>GOPAY</option><option>SAPA</option><option>BASO</option><option>PEDAS</option><option>BADIK</option><option>BATAN</option>
+                <option>GOPAY</option><option>SAPA</option><option>BASO</option><option>PEDAS</option><option>BADIK</option><option>BATAN</option><option>LAINNYA</option>
               </select>
             </div>
             <div>
@@ -1484,11 +1484,12 @@
           </div>
           <div class="grid-2">
             <div>
-              <label for="pm_wilayah">Wilayah</label>
-              <select id="pm_wilayah" required></select>
+              <label for="pm_wilayah">Wilayah (opsional, untuk menyaring)</label>
+              <select id="pm_wilayah"></select>
 
               <label for="pm_ortu">Nama Orang Tua (Alm.)</label>
-              <select id="pm_ortu" required></select>
+              <input type="text" id="pm_ortu" list="dl_ortu" placeholder="Ketik untuk mencari nama Alm...." autocomplete="off" required>
+              <datalist id="dl_ortu"></datalist>
 
               <label for="pm_anak">Nama Anak</label>
               <select id="pm_anak" required></select>
@@ -3128,45 +3129,79 @@
       resetOrtuAnak_();
     }
 
-    function resetOrtuAnak_() {
-      $id('pm_ortu').innerHTML = opsiKosong_('-- Pilih Wilayah dulu --');
-      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Orang Tua dulu --');
-      resetAutoFields_();
-    }
+    var daftarOrtu_ = [];
+    var ortuKey_ = '';
 
     function kunciWilayahAnak_(a) { return kunciTeks_(String(a.Wilayah || '').trim() || '(Tanpa wilayah)'); }
-    function kunciKeluarga_(a) { return a.KeluargaID ? 'k:' + a.KeluargaID : 'n:' + kunciTeks_(a.NamaOrtuAlm); }
+    function kunciKeluarga_(a) { return a.KeluargaID ? 'k:' + a.KeluargaID : 'n:' + kunciWilayahAnak_(a) + ':' + kunciTeks_(a.NamaOrtuAlm); }
 
-    $id('pm_wilayah').addEventListener('change', function (e) {
-      resetOrtuAnak_();
-      if (!e.target.value) return;
-      var seen = {}, daftar = [];
-      sumberAnak.forEach(function (a) {
-        if (kunciWilayahAnak_(a) !== e.target.value) return;
-        var k = kunciKeluarga_(a);
-        if (seen[k]) return;
-        seen[k] = true;
-        daftar.push({ k: k, label: a.NamaOrtuAlm || '(Nama Alm. belum diisi)' });
-      });
-      daftar.sort(function (x, y) { return x.label.localeCompare(y.label, 'id'); });
-      $id('pm_ortu').innerHTML = opsiKosong_('-- Pilih Nama Orang Tua (Alm.) --') + daftar.map(function (d) {
-        return '<option value="' + escapeHtml(d.k) + '">' + escapeHtml(d.label) + '</option>';
-      }).join('');
-    });
-
-    $id('pm_ortu').addEventListener('change', function (e) {
-      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Orang Tua dulu --');
-      resetAutoFields_();
-      if (!e.target.value) return;
+    // Isi daftar saran pencarian nama Alm. (disaring per wilayah jika wilayah dipilih, jika tidak = semua wilayah)
+    function isiDatalistOrtu_() {
       var wil = $id('pm_wilayah').value;
-      var anak = sumberAnak.filter(function (a) { return kunciWilayahAnak_(a) === wil && kunciKeluarga_(a) === e.target.value; })
+      var peta = {}, daftar = [];
+      sumberAnak.forEach(function (a) {
+        if (wil && kunciWilayahAnak_(a) !== wil) return;
+        var k = kunciKeluarga_(a);
+        if (!peta[k]) {
+          peta[k] = { key: k, nama: a.NamaOrtuAlm || '(Nama Alm. belum diisi)', wil: kunciWilayahAnak_(a),
+                      wilLabel: String(a.Wilayah || '').trim() || '(Tanpa wilayah)', anak: [] };
+          daftar.push(peta[k]);
+        }
+        peta[k].anak.push(a.Nama);
+      });
+      daftar.sort(function (x, y) { return x.nama.localeCompare(y.nama, 'id'); });
+      var hitung = {};
+      daftar.forEach(function (d) { var l = d.nama.toLowerCase(); hitung[l] = (hitung[l] || 0) + 1; });
+      daftar.forEach(function (d) {
+        // nama Alm. yang kembar dibedakan dengan nama anaknya
+        d.label = hitung[d.nama.toLowerCase()] > 1 ? d.nama + ' (' + d.anak.slice(0, 2).join(', ') + ')' : d.nama;
+      });
+      daftarOrtu_ = daftar;
+      $id('dl_ortu').innerHTML = daftar.map(function (d) {
+        return '<option value="' + escapeHtml(d.label) + '" label="' + escapeHtml(d.wilLabel + ' \u2022 ' + d.anak.length + ' anak') + '"></option>';
+      }).join('');
+    }
+
+    function ortuDariTeks_() {
+      var v = $id('pm_ortu').value.trim().toLowerCase();
+      if (!v) return null;
+      return daftarOrtu_.filter(function (x) { return x.label.toLowerCase() === v; })[0] || null;
+    }
+
+    function resetOrtuAnak_() {
+      $id('pm_ortu').value = '';
+      ortuKey_ = '';
+      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih / cari Alm. dulu --');
+      resetAutoFields_();
+      isiDatalistOrtu_();
+    }
+
+    function isiAnakDariOrtu_(d, jagaIsian) {
+      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih / cari Alm. dulu --');
+      if (!jagaIsian) resetAutoFields_();
+      if (!d) return;
+      // Jika wilayah belum dipilih, isi otomatis sesuai wilayah Alm. yang dipilih
+      if (!$id('pm_wilayah').value) $id('pm_wilayah').value = d.wil;
+      var anak = sumberAnak.filter(function (a) { return kunciKeluarga_(a) === d.key; })
         .sort(function (x, y) { return String(x.Nama).localeCompare(String(y.Nama), 'id'); });
       var terdaftar = {};
       cachedPenerimaList.forEach(function (pm) { terdaftar[String(pm.ID)] = true; });
       $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Nama Anak --') + anak.map(function (a) {
         return '<option value="' + escapeHtml(String(a.ID)) + '">' + escapeHtml(a.Nama) + (terdaftar[String(a.ID)] ? ' \u2713 terdaftar' : '') + '</option>';
       }).join('');
-    });
+    }
+
+    $id('pm_wilayah').addEventListener('change', function () { resetOrtuAnak_(); });
+
+    function ortuBerubah_() {
+      var d = ortuDariTeks_();
+      var key = d ? d.key : '';
+      if (key === ortuKey_) return;
+      ortuKey_ = key;
+      isiAnakDariOrtu_(d);
+    }
+    $id('pm_ortu').addEventListener('input', ortuBerubah_);
+    $id('pm_ortu').addEventListener('change', ortuBerubah_);
 
     $id('pm_anak').addEventListener('change', function (e) {
       resetAutoFields_();
@@ -3193,10 +3228,10 @@
 
     // Setelah daftar penerima dimuat ulang, perbarui tanda "terdaftar" pada dropdown anak
     function refreshStatusTerdaftar_() {
-      var ortu = $id('pm_ortu');
-      if (ortu && ortu.value) {
+      var d = ortuDariTeks_();
+      if (d) {
         var anakSel = $id('pm_anak'), pilih = anakSel.value;
-        ortu.dispatchEvent(new Event('change'));
+        isiAnakDariOrtu_(d, true);
         anakSel.value = pilih;
       }
     }
@@ -3227,9 +3262,9 @@
           // Program & donatur dipertahankan agar bisa langsung input anak berikutnya untuk donatur yang sama
           $id('pm_program').value = programTersimpan_.program;
           $id('pm_donatur').value = programTersimpan_.donatur;
+          $id('pm_wilayah').value = '';
           resetOrtuAnak_();
           resetFotoPm_();
-          $id('pm_wilayah').value = '';
           loadPenerimaTable();
         }
       });
