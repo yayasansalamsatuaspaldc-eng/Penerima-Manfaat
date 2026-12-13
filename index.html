@@ -2928,7 +2928,8 @@
 
       // matriks kategori x size
       var mat = {};
-      KATEGORI.forEach(function (k) { mat[k] = {}; kolom.forEach(function (c) { mat[k][c] = 0; }); });
+      var JKS = [['L', 'Laki-laki', 'Baju Koko'], ['P', 'Perempuan', 'Gamis'], ['?', 'Jenis kelamin belum diisi', '']];
+      KATEGORI.forEach(function (k) { JKS.forEach(function (j) { var kk = k + '|' + j[0]; mat[kk] = {}; kolom.forEach(function (c) { mat[kk][c] = 0; }); }); });
       var jkL = 0, jkP = 0, jkX = 0;
       var perWil = [];
       var katY = 0, katP = 0, katD = 0, katX = 0, katGanda = 0;
@@ -2938,9 +2939,8 @@
         var kat = kategoriUkuran(pm.Umur);
         var sz = String(pm.Size || '').trim().toUpperCase();
         if (UKURAN.indexOf(sz) === -1) sz = 'Belum diisi';
-        mat[kat][sz]++;
-
         var jk = String(pm.JenisKelamin || '').trim().charAt(0).toUpperCase();
+        mat[kat + '|' + (jk === 'L' || jk === 'P' ? jk : '?')][sz]++;
         if (jk === 'L') jkL++; else if (jk === 'P') jkP++; else jkX++;
 
         var kl = String(pm.KategoriAnak || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -2961,12 +2961,15 @@
       var totKol = {}; kolom.forEach(function (c) { totKol[c] = 0; });
       var isi = '';
       KATEGORI.forEach(function (k) {
-        var tot = 0;
-        kolom.forEach(function (c) { tot += mat[k][c]; });
-        if (!tot) return; // sembunyikan kategori kosong
-        isi += '<tr><td><b>' + (k === '-' ? 'Usia belum diisi' : k) + '</b></td>' +
-          kolom.map(function (c) { totKol[c] += mat[k][c]; return '<td class="c">' + (mat[k][c] || '-') + '</td>'; }).join('') +
-          '<td class="c"><b>' + tot + '</b></td></tr>';
+        JKS.forEach(function (j) {
+          var kk = k + '|' + j[0], tot = 0;
+          kolom.forEach(function (c) { tot += mat[kk][c]; });
+          if (!tot) return; // sembunyikan baris kosong
+          var nmKat = (k === '-' ? 'Usia belum diisi' : k);
+          isi += '<tr><td><b>' + e(nmKat) + '</b> ' + e(j[1]) + (j[2] ? '<br><small style="color:#475569;">' + e(j[2]) + '</small>' : '') + '</td>' +
+            kolom.map(function (c) { totKol[c] += mat[kk][c]; return '<td class="c">' + (mat[kk][c] || '-') + '</td>'; }).join('') +
+            '<td class="c"><b>' + tot + '</b></td></tr>';
+        });
       });
       isi += '<tr class="tot"><td><b>Total</b></td>' +
         kolom.map(function (c) { return '<td class="c"><b>' + (totKol[c] || '-') + '</b></td>'; }).join('') +
@@ -2981,7 +2984,7 @@
         '<table class="rk-layout"><tr>' +
         '<td style="width:58%; padding-right:16px;">' +
           '<div class="rk-sub">Rekap Kebutuhan Ukuran Baju</div>' +
-          '<table class="data"><colgroup><col style="width:24%"><col span="5" style="width:10%"><col style="width:14%"><col style="width:12%"></colgroup>' + head + isi + '</table>' +
+          '<table class="data"><colgroup><col style="width:27%"><col span="5" style="width:9%"><col style="width:15%"><col style="width:13%"></colgroup>' + head + isi + '</table>' +
         '</td>' +
         '<td style="width:42%;">' +
           '<div class="rk-sub">Jumlah Anak per Wilayah</div>' +
