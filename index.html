@@ -2931,7 +2931,7 @@
       KATEGORI.forEach(function (k) { mat[k] = {}; kolom.forEach(function (c) { mat[k][c] = 0; }); });
       var jkL = 0, jkP = 0, jkX = 0;
       var perWil = [];
-      var katY = 0, katP = 0, katD = 0, katX = 0;
+      var katY = 0, katP = 0, katD = 0, katX = 0, katGanda = 0;
       var idxWil = {};
 
       urut.forEach(function (pm) {
@@ -2945,9 +2945,12 @@
 
         var kl = String(pm.KategoriAnak || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
         if (!kl.length) katX++;
-        if (kl.indexOf('Yatim') !== -1) katY++;
-        if (kl.indexOf('Yatim Piatu') !== -1) katP++;
-        if (kl.indexOf('Disabilitas') !== -1) katD++;
+        var adaP = kl.indexOf('Yatim Piatu') !== -1, adaD = kl.indexOf('Disabilitas') !== -1;
+        // Yatim hanya dihitung bila anak tidak yatim piatu dan tidak disabilitas, supaya jumlahnya tidak ganda
+        if (kl.indexOf('Yatim') !== -1 && !adaP && !adaD) katY++;
+        if (adaP) katP++;
+        if (adaD) katD++;
+        if (adaP && adaD) katGanda++;
 
         var w = String(pm.Wilayah || '').trim() || 'Belum ada wilayah';
         if (idxWil[w] === undefined) { idxWil[w] = perWil.length; perWil.push({ nama: w, n: 0 }); }
@@ -2988,8 +2991,9 @@
           '<table class="data"><tr><th>Laki-laki</th><th>Perempuan</th>' + (jkX ? '<th>Belum diisi</th>' : '') + '</tr>' +
           '<tr><td class="c">' + jkL + '</td><td class="c">' + jkP + '</td>' + (jkX ? '<td class="c">' + jkX + '</td>' : '') + '</tr></table>' +
           '<div class="rk-sub" style="margin-top:10px;">Kategori Anak</div>' +
-          '<table class="data"><tr><th>Yatim</th><th>Yatim Piatu</th><th>Disabilitas</th>' + (katX ? '<th>Belum diisi</th>' : '') + '</tr>' +
-          '<tr><td class="c">' + katY + '</td><td class="c">' + katP + '</td><td class="c">' + katD + '</td>' + (katX ? '<td class="c">' + katX + '</td>' : '') + '</tr></table>' +
+          '<table class="data"><tr><th>Yatim</th><th>Yatim Piatu</th><th>Disabilitas</th>' + (katX ? '<th>Belum diisi</th>' : '') + '<th>Total</th></tr>' +
+          '<tr><td class="c">' + katY + '</td><td class="c">' + katP + '</td><td class="c">' + katD + '</td>' + (katX ? '<td class="c">' + katX + '</td>' : '') + '<td class="c"><b>' + urut.length + '</b></td></tr></table>' +
+          (katGanda ? '<div style="font-size:9px;color:#475569;margin-top:2px;">* ' + katGanda + ' anak termasuk Yatim Piatu sekaligus Disabilitas (terhitung di kedua kolom).</div>' : '') +
         '</td></tr></table>' +
         '<div class="rk-sub" style="margin-top:14px;">Rincian Data Anak</div>' +
         '</div>';
