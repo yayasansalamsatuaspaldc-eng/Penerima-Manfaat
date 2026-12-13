@@ -3340,7 +3340,9 @@
           if (!sel) return;
           sel.innerHTML = '<option value="">-- Pilih Program --</option>';
           res.data.forEach(function (p) {
-            sel.innerHTML += '<option value="' + escapeHtml(p.ID) + '">' + escapeHtml(p.Nama) + '</option>';
+            var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
+            var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
+            sel.innerHTML += '<option value="' + escapeHtml(p.ID) + '">' + escapeHtml(label) + '</option>';
           });
         });
       });
