@@ -2766,7 +2766,11 @@
         if (pm.Arsip && !tampilArsip) return false;
         if (fProg === '__lama') { if (pm.Program) return false; }
         else if (fProg && String(pm.Program || '').toUpperCase() !== fProg) return false;
-        if (fKeg && String(pm.Kegiatan || '').trim() !== fKeg) return false;
+        if (fKeg) {
+          var kegAnak = String(pm.Kegiatan || '').trim();
+          if (kegAnak) { if (kegAnak.toUpperCase() !== fKeg.toUpperCase()) return false; }
+          else if (String(pm.Program || '').trim().toUpperCase() !== (kegiatanProgramMap_[fKeg] || '\u0000')) return false; // data lama tanpa Kegiatan: cocokkan lewat nama program
+        }
         if (!q) return true;
         var text = ((pm.Nama || '') + ' ' + (pm.Wilayah || '') + ' ' + (pm.Sekolah || '') + ' ' + (pm.Kelas || '') + ' ' + (pm.NamaOrtuAlm || '') + ' ' + (pm.Program || '') + ' ' + (pm.Kegiatan || '') + ' ' + (pm.NamaDonatur || '')).toLowerCase();
         return text.indexOf(q) !== -1;
@@ -3365,6 +3369,7 @@
       });
     }
 
+    var kegiatanProgramMap_ = {};
     function loadProgramOptions() {
       callBackend('getPrograms').then(function (res) {
         if (!res.success) return;
@@ -3378,19 +3383,25 @@
             sel.innerHTML += '<option value="' + escapeHtml(p.ID) + '">' + escapeHtml(label) + '</option>';
           });
         });
-        // Pilihan kegiatan (nilai = teks label, bukan ID): judul cetak, form pendaftaran, dan filter daftar
+        // Pilihan kegiatan (nilai = teks label, bukan ID): hanya program yang berstatus Aktif di sheet Program
+        var aktif = res.data.filter(function (p) { return !p.Status || String(p.Status).trim().toLowerCase() === 'aktif'; });
+        kegiatanProgramMap_ = {};
+        aktif.forEach(function (p) {
+          var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
+          var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
+          kegiatanProgramMap_[label] = nm.toUpperCase();
+        });
         [['pg_kegiatan', '-- Kegiatan / deskripsi (opsional) --'], ['pm_kegiatan', '-- Pilih kegiatan --'], ['filterKegiatanPenerima', 'Semua Kegiatan']].forEach(function (x) {
           var selKg = document.getElementById(x[0]);
           if (!selKg) return;
           var dipilih = selKg.value;
           selKg.innerHTML = '<option value="">' + x[1] + '</option>';
-          res.data.forEach(function (p) {
-            var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
-            var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
+          Object.keys(kegiatanProgramMap_).forEach(function (label) {
             selKg.innerHTML += '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
           });
           selKg.value = dipilih;
         });
+        if ($id('filterKegiatanPenerima') && typeof renderPenerimaTable === 'function' && cachedPenerimaList) renderPenerimaTable(cachedPenerimaList);
       });
     }
 
