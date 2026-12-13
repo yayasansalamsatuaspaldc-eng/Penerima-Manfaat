@@ -1465,65 +1465,62 @@
 
       <div class="card">
         <div class="card-header">
-          <h3>Pendaftaran Anak Yatim / Penerima</h3>
-          <p>Lengkapi profil anak penerima manfaat sebelum dijadwalkan pada modul distribusi.</p>
+          <h3>Pendaftaran Penerima</h3>
+          <p>Pilih wilayah, nama orang tua (Alm.), lalu nama anak. Sekolah, umur, dan jenis kelamin terisi otomatis. Lengkapi kontak korwil, tinggi, berat, dan size.</p>
         </div>
         <form id="formPenerima">
           <div class="grid-2">
             <div>
-              <label for="pm_nama">Nama Anak Yatim</label>
-              <input type="text" id="pm_nama" required>
-
-              <label for="pm_wilayah">Wilayah</label>
-              <input type="text" id="pm_wilayah" placeholder="Contoh: Kota Bekasi / Kab. Bekasi">
-
-              <label for="pm_sekolah">Sekolah &amp; Kelas</label>
-              <input type="text" id="pm_sekolah" placeholder="Contoh: SDN 01 (Kelas 5)">
+              <label for="pm_program">Nama Program</label>
+              <select id="pm_program" required>
+                <option value="">-- Pilih Program --</option>
+                <option>GOPAY</option><option>SAPA</option><option>BASO</option><option>PEDAS</option><option>BADIK</option><option>BATAN</option>
+              </select>
             </div>
             <div>
-              <label for="pm_ortu">Nama Orang Tua (Almarhum/Alm.)</label>
-              <input type="text" id="pm_ortu" placeholder="Contoh: Bp. Fulan">
-
-              <label for="pm_umur">Umur (Tahun)</label>
-              <input type="number" id="pm_umur" class="mono">
-
-              <label for="pm_kontak">Kontak Wali / Korwil (Opsional)</label>
-              <input type="text" id="pm_kontak" placeholder="Nama Korwil atau nomor wali">
+              <label for="pm_donatur">Nama Donatur</label>
+              <input type="text" id="pm_donatur" placeholder="Nama donatur / lembaga">
             </div>
           </div>
-          <div class="actions">
-            <button type="submit" class="btn">Daftarkan Penerima</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Catat Ukuran Anak (untuk Donasi Barang)</h3>
-          <p>Isi tinggi, berat, dan size baju anak. Data ini dipakai saat donatur meminta daftar anak.</p>
-        </div>
-        <form id="formUkuran">
           <div class="grid-2">
             <div>
-              <label for="uk_anak">Pilih Anak</label>
-              <select id="uk_anak" required></select>
+              <label for="pm_wilayah">Wilayah</label>
+              <select id="pm_wilayah" required></select>
 
-              <label for="uk_size">Size Baju</label>
-              <select id="uk_size">
+              <label for="pm_ortu">Nama Orang Tua (Alm.)</label>
+              <select id="pm_ortu" required></select>
+
+              <label for="pm_anak">Nama Anak</label>
+              <select id="pm_anak" required></select>
+
+              <label for="pm_sekolah">Sekolah &amp; Kelas (otomatis)</label>
+              <input type="text" id="pm_sekolah" readonly tabindex="-1" placeholder="Terisi otomatis" style="opacity:.8;">
+
+              <label for="pm_jk">Jenis Kelamin (otomatis)</label>
+              <input type="text" id="pm_jk" readonly tabindex="-1" placeholder="Terisi otomatis" style="opacity:.8;">
+            </div>
+            <div>
+              <label for="pm_umur">Umur (otomatis)</label>
+              <input type="text" id="pm_umur" class="mono" readonly tabindex="-1" placeholder="Terisi otomatis" style="opacity:.8;">
+
+              <label for="pm_kontak">Nama Korwil / Kontak</label>
+              <input type="text" id="pm_kontak" placeholder="Nama Korwil atau nomor wali">
+
+              <label for="pm_tinggi">Tinggi Badan (cm)</label>
+              <input type="number" id="pm_tinggi" class="mono" min="30" max="220" step="0.1">
+
+              <label for="pm_berat">Berat Badan (kg)</label>
+              <input type="number" id="pm_berat" class="mono" min="3" max="200" step="0.1">
+
+              <label for="pm_size">Size Baju</label>
+              <select id="pm_size">
                 <option value="">-- Pilih Size --</option>
                 <option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
               </select>
             </div>
-            <div>
-              <label for="uk_tinggi">Tinggi Badan (cm)</label>
-              <input type="number" id="uk_tinggi" class="mono" min="30" max="220" step="0.1">
-
-              <label for="uk_berat">Berat Badan (kg)</label>
-              <input type="number" id="uk_berat" class="mono" min="3" max="200" step="0.1">
-            </div>
           </div>
           <div class="actions">
-            <button type="submit" class="btn">Simpan Ukuran</button>
+            <button type="submit" class="btn">Daftar Penerima</button>
           </div>
         </form>
       </div>
@@ -1531,8 +1528,8 @@
       <div class="card">
         <div class="card-header" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
           <div>
-            <h3>Direktori Penerima Manfaat</h3>
-            <p>Daftar seluruh penerima yang telah terdaftar di sistem.</p>
+            <h3>Daftar Penerima</h3>
+            <p>Anak yang sudah didaftarkan sebagai penerima. Centang untuk dijadikan pengajuan ke donatur.</p>
           </div>
           <div class="search-box" style="max-width:280px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1556,6 +1553,7 @@
                 <th>Umur</th>
                 <th>Nama Alm/Ortu</th>
                 <th>TB / BB / Size</th>
+                <th>Program / Donatur</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -1797,7 +1795,7 @@
         var dTgl = document.getElementById('d_tanggal');
         if (dTgl && !dTgl.value) dTgl.value = new Date().toISOString().split('T')[0];
       }
-      if (name === 'penerima') loadPenerimaTable();
+      if (name === 'penerima') { loadPenerimaTable(); loadSumberAnak(); }
       if (name === 'distribusi') {
         loadProgramOptions();
         loadPenerimaOptions();
@@ -2712,40 +2710,16 @@
       }
     });
 
-    document.getElementById('formPenerima').addEventListener('submit', function (e) {
-      e.preventDefault();
-      handleFormSubmit({
-        form: this,
-        loadingMsg: 'Menyimpan data anak yatim...',
-        action: 'addPenerima',
-        successMsg: 'Data anak yatim berhasil didaftarkan.',
-        buildData: function () {
-          return {
-            nama: document.getElementById('pm_nama').value,
-            wilayah: document.getElementById('pm_wilayah').value,
-            sekolah: document.getElementById('pm_sekolah').value,
-            ortu: document.getElementById('pm_ortu').value,
-            umur: document.getElementById('pm_umur').value,
-            kontak: document.getElementById('pm_kontak').value
-          };
-        },
-        onSuccess: function () {
-          loadPenerimaTable();
-          loadPenerimaOptions();
-        }
-      });
-    });
-
     var cachedPenerimaList = [];
 
     function loadPenerimaTable() {
       var tbody = document.querySelector('#tabelPenerima tbody');
-      tbody.innerHTML = '<tr><td colspan="7" class="empty">Memuat data penerima manfaat...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">Memuat data penerima manfaat...</td></tr>';
       callBackend('getAllPenerima').then(function (res) {
         if (!res.success) { showError(res); return; }
         cachedPenerimaList = res.data || [];
         renderPenerimaTable(cachedPenerimaList);
-        loadUkuranOptions();
+        refreshStatusTerdaftar_();
       });
     }
 
@@ -2756,12 +2730,12 @@
 
       var filtered = (list || []).filter(function (pm) {
         if (!q) return true;
-        var text = ((pm.Nama || '') + ' ' + (pm.Wilayah || '') + ' ' + (pm.Sekolah || '') + ' ' + (pm.Kelas || '') + ' ' + (pm.NamaOrtuAlm || '')).toLowerCase();
+        var text = ((pm.Nama || '') + ' ' + (pm.Wilayah || '') + ' ' + (pm.Sekolah || '') + ' ' + (pm.Kelas || '') + ' ' + (pm.NamaOrtuAlm || '') + ' ' + (pm.Program || '') + ' ' + (pm.NamaDonatur || '')).toLowerCase();
         return text.indexOf(q) !== -1;
       });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty">' + (q ? 'Tidak ada penerima yang cocok dengan pencarian.' : 'Belum ada data penerima manfaat.') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">' + (q ? 'Tidak ada penerima yang cocok dengan pencarian.' : 'Belum ada penerima terdaftar. Daftarkan lewat form di atas.') + '</td></tr>';
         return;
       }
 
@@ -2778,6 +2752,7 @@
           '<td>' + (pm.Umur !== '' && pm.Umur != null ? escapeHtml(String(pm.Umur)) + ' th' : '-') + '</td>' +
           '<td>' + escapeHtml(pm.NamaOrtuAlm || '-') + '</td>' +
           '<td style="white-space:nowrap;">' + escapeHtml(ukuran) + '</td>' +
+          '<td>' + (pm.Program ? '<b>' + escapeHtml(pm.Program) + '</b>' : '-') + (pm.NamaDonatur ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.NamaDonatur) + '</small>' : '') + '</td>' +
           '</tr>';
       });
       tbody.innerHTML = html;
@@ -2966,6 +2941,13 @@
       var tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
       var e = escapeHtml;
       var urut = urutkanPenerima_(list);
+      var uniq = function (f) {
+        var seen = {}, out = [];
+        urut.forEach(function (x) { var v = String(x[f] || '').trim(); if (v && !seen[v.toLowerCase()]) { seen[v.toLowerCase()] = 1; out.push(v); } });
+        return out.join(', ');
+      };
+      var programTxt = uniq('Program');
+      var donaturTxt = uniq('NamaDonatur');
       var baris = '';
       var wilSekarang = null, noWil = 0;
       urut.forEach(function (pm) {
@@ -3022,7 +3004,7 @@
         '<div style="font-size:10px;color:#475569;line-height:1.4;margin-top:4px;">Akte Notaris No. 5 Tgl 02 Agustus 2022 | SK MENKUMHAM AHU-0024199.AH.01.12<br>Jalan H. Mean Raya No. 72 RT 001 RW 002, Karang Timur, Karang Tengah, Tangerang 15157 | Telp/WA: 081385009062</div></td>' +
         '</tr></table><hr class="garis">' +
         '<h2>Daftar Pengajuan Anak Yatim Penerima Bantuan</h2>' +
-        '<p class="sub">' + (kepada ? 'Ditujukan kepada: <b>' + e(kepada) + '</b> &nbsp;|&nbsp; ' : '') + 'Tanggal: ' + tgl + ' &nbsp;|&nbsp; Jumlah anak: ' + list.length + '</p>' +
+        '<p class="sub">' + (kepada ? 'Ditujukan kepada: <b>' + e(kepada) + '</b> &nbsp;|&nbsp; ' : '') + (programTxt ? 'Program: <b>' + e(programTxt) + '</b> &nbsp;|&nbsp; ' : '') + (donaturTxt ? 'Donatur: <b>' + e(donaturTxt) + '</b> &nbsp;|&nbsp; ' : '') + 'Tanggal: ' + tgl + ' &nbsp;|&nbsp; Jumlah anak: ' + list.length + '</p>' +
         buatRingkasanPengajuan_(urut) +
         '<table class="data"><thead><tr>' +
         '<th>No</th><th>Foto</th><th>Nama Anak</th><th>Nama Alm. (Ayah/Ibu)</th><th>L/P</th><th>Usia</th>' +
@@ -3048,44 +3030,142 @@
       document.body.removeChild(ta);
     }
 
-    // Form ukuran: isi otomatis jika anak sudah punya data
-    function loadUkuranOptions() {
-      var sel = document.getElementById('uk_anak');
-      if (!sel) return;
-      var cur = sel.value;
-      sel.innerHTML = '<option value="">-- Pilih Anak --</option>';
-      cachedPenerimaList.forEach(function (pm) {
-        sel.innerHTML += '<option value="' + escapeHtml(String(pm.ID)) + '">' + escapeHtml(pm.Nama) + (pm.Wilayah ? ' - ' + escapeHtml(pm.Wilayah) : '') + '</option>';
-      });
-      sel.value = cur;
+    // ---------- FORM PENDAFTARAN BERTINGKAT: Wilayah -> Orang Tua (Alm.) -> Anak ----------
+    var sumberAnak = [];
+    var programTersimpan_ = { program: '', donatur: '' };
+
+    function $id(i) { return document.getElementById(i); }
+    function kunciTeks_(t) { return String(t || '').trim().toLowerCase(); }
+    function opsiKosong_(label) { return '<option value="">' + escapeHtml(label) + '</option>'; }
+
+    function resetAutoFields_() {
+      ['pm_sekolah', 'pm_jk', 'pm_umur'].forEach(function (i) { $id(i).value = ''; });
     }
 
-    document.getElementById('uk_anak').addEventListener('change', function (e) {
-      var pm = cachedPenerimaList.filter(function (x) { return String(x.ID) === e.target.value; })[0] || {};
-      document.getElementById('uk_tinggi').value = pm.Tinggi || '';
-      document.getElementById('uk_berat').value = pm.Berat || '';
-      document.getElementById('uk_size').value = pm.Size || '';
+    function loadSumberAnak() {
+      if (sumberAnak.length) { isiWilayah_(); return; }
+      $id('pm_wilayah').innerHTML = opsiKosong_('Memuat data anak...');
+      callBackend('getPilihanAnak').then(function (res) {
+        if (!res.success) { showError(res); return; }
+        sumberAnak = res.data || [];
+        isiWilayah_();
+      });
+    }
+
+    function isiWilayah_() {
+      var peta = {};
+      sumberAnak.forEach(function (a) {
+        var label = String(a.Wilayah || '').trim() || '(Tanpa wilayah)';
+        var k = kunciTeks_(label);
+        if (!peta[k]) peta[k] = label;
+      });
+      var daftar = Object.keys(peta).map(function (k) { return { k: k, label: peta[k] }; })
+        .sort(function (x, y) { return x.label.localeCompare(y.label, 'id'); });
+      var sel = $id('pm_wilayah');
+      sel.innerHTML = opsiKosong_('-- Pilih Wilayah --') + daftar.map(function (w) {
+        return '<option value="' + escapeHtml(w.k) + '">' + escapeHtml(w.label) + '</option>';
+      }).join('');
+      resetOrtuAnak_();
+    }
+
+    function resetOrtuAnak_() {
+      $id('pm_ortu').innerHTML = opsiKosong_('-- Pilih Wilayah dulu --');
+      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Orang Tua dulu --');
+      resetAutoFields_();
+    }
+
+    function kunciWilayahAnak_(a) { return kunciTeks_(String(a.Wilayah || '').trim() || '(Tanpa wilayah)'); }
+    function kunciKeluarga_(a) { return a.KeluargaID ? 'k:' + a.KeluargaID : 'n:' + kunciTeks_(a.NamaOrtuAlm); }
+
+    $id('pm_wilayah').addEventListener('change', function (e) {
+      resetOrtuAnak_();
+      if (!e.target.value) return;
+      var seen = {}, daftar = [];
+      sumberAnak.forEach(function (a) {
+        if (kunciWilayahAnak_(a) !== e.target.value) return;
+        var k = kunciKeluarga_(a);
+        if (seen[k]) return;
+        seen[k] = true;
+        daftar.push({ k: k, label: a.NamaOrtuAlm || '(Nama Alm. belum diisi)' });
+      });
+      daftar.sort(function (x, y) { return x.label.localeCompare(y.label, 'id'); });
+      $id('pm_ortu').innerHTML = opsiKosong_('-- Pilih Nama Orang Tua (Alm.) --') + daftar.map(function (d) {
+        return '<option value="' + escapeHtml(d.k) + '">' + escapeHtml(d.label) + '</option>';
+      }).join('');
     });
 
-    document.getElementById('formUkuran').addEventListener('submit', function (e) {
+    $id('pm_ortu').addEventListener('change', function (e) {
+      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Orang Tua dulu --');
+      resetAutoFields_();
+      if (!e.target.value) return;
+      var wil = $id('pm_wilayah').value;
+      var anak = sumberAnak.filter(function (a) { return kunciWilayahAnak_(a) === wil && kunciKeluarga_(a) === e.target.value; })
+        .sort(function (x, y) { return String(x.Nama).localeCompare(String(y.Nama), 'id'); });
+      var terdaftar = {};
+      cachedPenerimaList.forEach(function (pm) { terdaftar[String(pm.ID)] = true; });
+      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Nama Anak --') + anak.map(function (a) {
+        return '<option value="' + escapeHtml(String(a.ID)) + '">' + escapeHtml(a.Nama) + (terdaftar[String(a.ID)] ? ' \u2713 terdaftar' : '') + '</option>';
+      }).join('');
+    });
+
+    $id('pm_anak').addEventListener('change', function (e) {
+      resetAutoFields_();
+      ['pm_kontak', 'pm_tinggi', 'pm_berat', 'pm_size'].forEach(function (i) { $id(i).value = ''; });
+      if (!e.target.value) return;
+      var a = sumberAnak.filter(function (x) { return String(x.ID) === e.target.value; })[0];
+      if (!a) return;
+      $id('pm_sekolah').value = ((a.Sekolah || '') + (a.Kelas ? ' (' + a.Kelas + ')' : '')) || '-';
+      $id('pm_jk').value = a.JenisKelamin || '-';
+      $id('pm_umur').value = (a.Umur !== '' && a.Umur != null) ? a.Umur + ' tahun' : '-';
+      // Jika anak sudah terdaftar, tampilkan isian sebelumnya agar bisa diperbarui
+      var pm = cachedPenerimaList.filter(function (x) { return String(x.ID) === e.target.value; })[0];
+      if (pm) {
+        $id('pm_kontak').value = pm.Kontak || '';
+        $id('pm_tinggi').value = pm.Tinggi || '';
+        $id('pm_berat').value = pm.Berat || '';
+        $id('pm_size').value = pm.Size || '';
+        if (pm.Program) $id('pm_program').value = pm.Program;
+        if (pm.NamaDonatur) $id('pm_donatur').value = pm.NamaDonatur;
+      }
+    });
+
+    // Setelah daftar penerima dimuat ulang, perbarui tanda "terdaftar" pada dropdown anak
+    function refreshStatusTerdaftar_() {
+      var ortu = $id('pm_ortu');
+      if (ortu && ortu.value) {
+        var anakSel = $id('pm_anak'), pilih = anakSel.value;
+        ortu.dispatchEvent(new Event('change'));
+        anakSel.value = pilih;
+      }
+    }
+
+    $id('formPenerima').addEventListener('submit', function (e) {
       e.preventDefault();
-      var sel = document.getElementById('uk_anak');
-      var namaAnak = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text.split(' - ')[0] : '';
       handleFormSubmit({
         form: this,
-        loadingMsg: 'Menyimpan ukuran anak...',
-        action: 'saveUkuranAnak',
-        successMsg: 'Ukuran anak berhasil disimpan.',
+        loadingMsg: 'Mendaftarkan penerima...',
+        action: 'daftarPenerima',
+        successMsg: 'Penerima berhasil didaftarkan.',
         buildData: function () {
+          programTersimpan_ = { program: $id('pm_program').value, donatur: $id('pm_donatur').value };
           return {
-            anakId: sel.value,
-            nama: namaAnak,
-            tinggi: document.getElementById('uk_tinggi').value,
-            berat: document.getElementById('uk_berat').value,
-            size: document.getElementById('uk_size').value
+            program: $id('pm_program').value,
+            donatur: $id('pm_donatur').value,
+            anakId: $id('pm_anak').value,
+            kontak: $id('pm_kontak').value,
+            tinggi: $id('pm_tinggi').value,
+            berat: $id('pm_berat').value,
+            size: $id('pm_size').value
           };
         },
-        onSuccess: function () { loadPenerimaTable(); }
+        onSuccess: function () {
+          // Program & donatur dipertahankan agar bisa langsung input anak berikutnya untuk donatur yang sama
+          $id('pm_program').value = programTersimpan_.program;
+          $id('pm_donatur').value = programTersimpan_.donatur;
+          resetOrtuAnak_();
+          $id('pm_wilayah').value = '';
+          loadPenerimaTable();
+        }
       });
     });
 
