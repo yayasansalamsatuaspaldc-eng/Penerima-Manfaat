@@ -1386,10 +1386,13 @@
           </div>
           <form id="formProgram">
             <label for="p_nama">Nama Program</label>
-            <input type="text" id="p_nama" placeholder="Contoh: Bantuan Seragam Ibu Syarifah" required>
+            <select id="p_nama" required>
+              <option value="">-- Pilih Nama Program --</option>
+              <option>GOPAY</option><option>SAPA</option><option>BASO</option><option>PEDAS</option><option>BADIK</option><option>BATAN</option><option>LAINNYA</option>
+            </select>
 
             <label for="p_deskripsi">Deskripsi (Opsional)</label>
-            <textarea id="p_deskripsi" placeholder="Deskripsi singkat kegiatan"></textarea>
+            <textarea id="p_deskripsi" placeholder="Contoh: BASO - Paket Sembako dan Baju Lebaran Ramadhan 1448 H"></textarea>
 
             <label for="p_target">Target Dana (Rp) - Opsional</label>
             <input type="number" id="p_target" placeholder="0" class="mono">
