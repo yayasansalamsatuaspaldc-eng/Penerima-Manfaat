@@ -2966,6 +2966,8 @@
         if (adaP && adaD) katGanda++;
 
         var w = String(pm.Wilayah || '').trim() || 'Belum ada wilayah';
+        // Surabaya, Sidoarjo, dan Gresik digabung menjadi satu baris "SURABAYA RAYA" pada rekap
+        if (['SURABAYA', 'SIDOARJO', 'GRESIK'].indexOf(w.toUpperCase()) !== -1) w = 'SURABAYA RAYA';
         if (idxWil[w] === undefined) { idxWil[w] = perWil.length; perWil.push({ nama: w, n: 0 }); }
         perWil[idxWil[w]].n++;
       });
