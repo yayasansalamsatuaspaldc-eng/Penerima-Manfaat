@@ -3020,6 +3020,23 @@
         '</div>';
     }
 
+    // Angka -> kata (bahasa Indonesia), untuk kalimat penutup dokumen resmi
+    function terbilangAngka_(n) {
+      n = Math.floor(Math.abs(Number(n) || 0));
+      var sat = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+      function t(x) {
+        if (x < 12) return sat[x];
+        if (x < 20) return t(x - 10) + ' belas';
+        if (x < 100) return t(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + t(x % 10) : '');
+        if (x < 200) return 'seratus' + (x % 100 ? ' ' + t(x % 100) : '');
+        if (x < 1000) return t(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + t(x % 100) : '');
+        if (x < 2000) return 'seribu' + (x % 1000 ? ' ' + t(x % 1000) : '');
+        if (x < 1000000) return t(Math.floor(x / 1000)) + ' ribu' + (x % 1000 ? ' ' + t(x % 1000) : '');
+        return String(x);
+      }
+      return t(n);
+    }
+
     function buatHtmlPengajuan_(list, kepada, denganFoto, kegiatan) {
       if (denganFoto === undefined) denganFoto = true;
       var jmlKolom = denganFoto ? 12 : 11;
@@ -3077,7 +3094,7 @@
         'table { border-collapse: collapse; width:100%; }' +
         '.kop { table-layout:fixed; }' +
         '.kop td { border:none; padding:2px 4px; vertical-align:middle; }' +
-        '.garis { border:none; border-top:3px solid #1e293b; border-bottom:1px solid #1e293b; height:0; padding:0; margin:8px 0 14px; }' +
+        '.garis { border:none; border-top:3px solid #1e293b; border-bottom:1px solid #1e293b; height:2px; padding:0; margin:8px 0 14px; }' +
         'h2 { text-align:center; margin:0 0 4px; text-transform:uppercase; font-size:16px; letter-spacing:.3px; }' +
         '.prog { text-align:center; font-size:13px; font-weight:bold; color:#1e293b; margin:0 0 6px; }' +
         '.sub { text-align:center; margin:0 0 16px; color:#475569; font-size:10.5px; line-height:1.5; }' +
@@ -3095,12 +3112,20 @@
         '.data tr.tot td { background:#f1f5f9; }' +
         '.foto { width:46px; height:60px; object-fit:cover; border:1px solid #94a3b8; display:block; margin:2px auto; }' +
         '.data tr.wil td { background:#e2e8f0; font-weight:bold; font-size:11px; text-align:left; page-break-after: avoid; break-after: avoid; }' +
-        '.ttd { width:260px; margin:28px 0 0 auto; text-align:center; page-break-inside: avoid; break-inside: avoid; }' +
+        '.penutup { margin:18px 0 0; font-size:11px; line-height:1.6; text-align:justify; page-break-inside: avoid; break-inside: avoid; }' +
+        '.ttd { margin:18px 0 0; page-break-inside: avoid; break-inside: avoid; }' +
+        '.ttd table { table-layout:fixed; }' +
+        '.ttd td { border:none; text-align:center; vertical-align:top; padding:0 8px; font-size:11px; }' +
+        '.ttd .ruang { height:78px; }' +
+        '.ttd .garis-nama { border-bottom:1px solid #0f172a; display:inline-block; min-width:170px; height:14px; }' +
+        '.footer-resmi { margin-top:22px; padding-top:6px; border-top:1px solid #94a3b8; text-align:center; font-size:9px; color:#64748b; line-height:1.4; page-break-inside: avoid; break-inside: avoid; }' +
         '</style></head><body><div class="halaman">' +
         '<table class="kop"><tr>' +
-        '<td style="width:92px;"><img src="https://github.com/yayasansalamsatuaspaldc-eng/yassa/blob/main/logo_yassa.png?raw=true" style="width:80px;height:80px;object-fit:contain;" alt="Logo"></td>' +
-        '<td style="text-align:center;padding-right:92px;"><div style="font-size:21px;font-weight:bold;text-transform:uppercase;color:#1e293b;">Yayasan Salam Satu Aspal</div>' +
-        '<div style="font-size:10px;color:#475569;line-height:1.4;margin-top:4px;">Akte Notaris No. 5 Tgl 02 Agustus 2022 | SK MENKUMHAM AHU-0024199.AH.01.12<br>Jalan H. Mean Raya No. 72 RT 001 RW 002, Karang Timur, Karang Tengah, Tangerang 15157 | Telp/WA: 081385009062</div></td>' +
+        '<td style="width:92px;"><img src="https://github.com/yayasansalamsatuaspaldc-eng/yassa/blob/main/logo_yassa.png?raw=true" style="width:84px;height:84px;object-fit:contain;" alt="Logo"></td>' +
+        '<td style="text-align:center;font-family:Poppins,Montserrat,Segoe UI,Arial,Helvetica,sans-serif;color:#0f172a;">' +
+        '<div style="font-size:23px;font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#1e2a47;line-height:1.2;">Yayasan Salam Satu Aspal</div>' +
+        '<div style="font-size:7.5px;color:#334155;line-height:1.45;margin-top:5px;">Akte Notaris Nomor 5 Tgl 02 Agustus 2022 Notaris Jose Dima Satria.SH.M.KN., SK.MENKUMHAM Nomor AHU-0024199.AH.01.12.Tahun 2022<br>NPWP No.61.030.342.2\u2013416.000</div>' +
+        '<div style="font-size:10px;font-weight:bold;line-height:1.5;margin-top:4px;">Jalan H. Mean Raya No. 72 RT 001 RW 002 Kelurahan<br>Karang Timur Kecamatan Karang Tengah Kota Tangerang Provinsi Banten 15157 081385009062<br>Email: info@yayasansalamsatuaspal.com | Website: yayasansalamsatuaspal.com</div></td>' +
         '</tr></table><hr class="garis">' +
         '<h2>Daftar Pengajuan Anak Yatim Penerima Bantuan</h2>' +
         (programTxt ? '<div class="prog">' + e(programTxt) + '</div>' : '') +
@@ -3110,7 +3135,12 @@
         '<th>No</th>' + (denganFoto ? '<th>Foto</th>' : '') + '<th>Nama Anak</th><th>Nama Alm. (Ayah/Ibu)</th><th>L/P</th><th>Usia</th>' +
         '<th>TB (cm)</th><th>BB (kg)</th><th>Pendidikan / Kelas</th><th>Kategori Anak</th><th>Kategori Ukuran</th><th>Size</th>' +
         '</tr></thead><tbody>' + baris + '</tbody></table>' +
-        '<div class="ttd">Tangerang, ' + tgl + '<br>Pengurus Yayasan Salam Satu Aspal<div style="height:70px;"></div>(................................)</div>' +
+        '<p class="penutup">Demikian daftar pengajuan anak yatim penerima bantuan ini kami sampaikan, dengan jumlah keseluruhan <b>' + list.length + ' (' + terbilangAngka_(list.length) + ') anak</b>. Data di atas telah kami himpun dan verifikasi sesuai kondisi di lapangan. Atas perhatian, kepercayaan, dan kebaikan hati Bapak/Ibu, kami ucapkan terima kasih. Semoga Allah SWT membalas dengan kebaikan yang berlipat ganda.</p>' +
+        '<div class="ttd"><table><tr>' +
+        '<td style="width:50%;">&nbsp;<br>Mengetahui,<br><b>Ketua Yayasan Salam Satu Aspal</b><div class="ruang"></div><span class="garis-nama"></span></td>' +
+        '<td style="width:50%;">Tangerang, ' + tgl + '<br>Dibuat oleh,<br><b>Pengurus Yayasan Salam Satu Aspal</b><div class="ruang"></div><span class="garis-nama"></span></td>' +
+        '</tr></table></div>' +
+        '<div class="footer-resmi">Yayasan Salam Satu Aspal | Akte Notaris No. 5 Tgl 02 Agustus 2022 | SK MENKUMHAM AHU-0024199.AH.01.12<br>Jalan H. Mean Raya No. 72 RT 001 RW 002, Karang Timur, Karang Tengah, Tangerang 15157 | Telp/WA: 081385009062</div>' +
         '</div></body></html>';
     }
 
