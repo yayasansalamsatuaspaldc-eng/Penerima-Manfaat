@@ -2919,7 +2919,12 @@
     }
 
     // Urutkan per wilayah (A-Z, wilayah kosong di akhir), lalu per nama anak (A-Z)
-    function kunciWilayah_(pm) { return String(pm.Wilayah || '').trim().toLowerCase(); }
+    // Surabaya, Sidoarjo, dan Gresik digabung menjadi "SURABAYA RAYA" di seluruh hasil PDF
+    function namaWilayahCetak_(raw) {
+      var w = String(raw || '').trim();
+      return ['SURABAYA', 'SIDOARJO', 'GRESIK'].indexOf(w.toUpperCase()) !== -1 ? 'SURABAYA RAYA' : w;
+    }
+    function kunciWilayah_(pm) { return namaWilayahCetak_(pm.Wilayah).toLowerCase(); }
     function urutkanPenerima_(list) {
       return list.slice().sort(function (a, b) {
         var wa = kunciWilayah_(a), wb = kunciWilayah_(b);
@@ -2965,9 +2970,7 @@
         if (adaD) katD++;
         if (adaP && adaD) katGanda++;
 
-        var w = String(pm.Wilayah || '').trim() || 'Belum ada wilayah';
-        // Surabaya, Sidoarjo, dan Gresik digabung menjadi satu baris "SURABAYA RAYA" pada rekap
-        if (['SURABAYA', 'SIDOARJO', 'GRESIK'].indexOf(w.toUpperCase()) !== -1) w = 'SURABAYA RAYA';
+        var w = namaWilayahCetak_(pm.Wilayah) || 'Belum ada wilayah';
         if (idxWil[w] === undefined) { idxWil[w] = perWil.length; perWil.push({ nama: w, n: 0 }); }
         perWil[idxWil[w]].n++;
       });
@@ -3038,7 +3041,7 @@
       var baris = '';
       var wilSekarang = null, noWil = 0;
       urut.forEach(function (pm) {
-        var wil = String(pm.Wilayah || '').trim();
+        var wil = namaWilayahCetak_(pm.Wilayah);
         if (wil.toLowerCase() !== wilSekarang) {
           wilSekarang = wil.toLowerCase();
           noWil = 0;
