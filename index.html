@@ -3003,6 +3003,7 @@
         '<td style="width:58%; padding-right:16px;">' +
           '<div class="rk-sub">Rekap Kebutuhan Ukuran Baju</div>' +
           '<table class="data"><colgroup><col style="width:27%"><col span="5" style="width:9%"><col style="width:15%"><col style="width:13%"></colgroup>' + head + isi + '</table>' +
+          '<div style="font-size:9px;color:#475569;margin-top:3px;line-height:1.45;">Keterangan kategori usia: <b>Anak</b> = 0\u201312 tahun, <b>Remaja</b> = 13\u201317 tahun, <b>Dewasa</b> = 18 tahun ke atas.' + (mat && Object.keys(mat).some(function (k) { return k.indexOf('-|') === 0 && kolom.some(function (c) { return mat[k][c]; }); }) ? ' \u201cUsia belum diisi\u201d = data umur belum tersedia.' : '') + '</div>' +
         '</td>' +
         '<td style="width:42%;">' +
           '<div class="rk-sub">Jumlah Anak per Wilayah</div>' +
@@ -3135,7 +3136,7 @@
         '<th>No</th>' + (denganFoto ? '<th>Foto</th>' : '') + '<th>Nama Anak</th><th>Nama Alm. (Ayah/Ibu)</th><th>L/P</th><th>Usia</th>' +
         '<th>TB (cm)</th><th>BB (kg)</th><th>Pendidikan / Kelas</th><th>Kategori Anak</th><th>Kategori Ukuran</th><th>Size</th>' +
         '</tr></thead><tbody>' + baris + '</tbody></table>' +
-        '<p class="penutup">Demikian daftar pengajuan anak yatim penerima bantuan ini kami sampaikan, dengan jumlah keseluruhan <b>' + list.length + ' (' + terbilangAngka_(list.length) + ') anak</b>. Data di atas telah kami himpun dan verifikasi sesuai kondisi di lapangan. Atas perhatian, kepercayaan, dan kebaikan hati Bapak/Ibu, kami ucapkan terima kasih. Semoga Allah SWT membalas dengan kebaikan yang berlipat ganda.</p>' +
+        '<p class="penutup">Demikian daftar pengajuan anak yatim penerima bantuan ini kami sampaikan, dengan jumlah keseluruhan <b>' + list.length + ' (' + terbilangAngka_(list.length) + ') anak</b>. Atas perhatian, kepercayaan, dan kebaikan hati Bapak/Ibu, kami ucapkan terima kasih. Semoga Allah SWT membalas dengan kebaikan yang berlipat ganda.</p>' +
         '<div class="ttd"><table><tr>' +
         '<td style="width:50%;">&nbsp;<br>Mengetahui,<br><b>Ketua Yayasan Salam Satu Aspal</b><div class="ruang"></div><span class="garis-nama"></span></td>' +
         '<td style="width:50%;">Tangerang, ' + tgl + '<br>Dibuat oleh,<br><b>Pengurus Yayasan Salam Satu Aspal</b><div class="ruang"></div><span class="garis-nama"></span></td>' +
