@@ -1569,6 +1569,7 @@
             <option>GOPAY</option><option>SAPA</option><option>BASO</option><option>PEDAS</option><option>BADIK</option><option>BATAN</option><option>LAINNYA</option>
             <option value="__lama">Data lama (tanpa program)</option>
           </select>
+          <select id="filterWilayahPenerima" class="pm-bebas" style="max-width:230px; margin:0;"><option value="">Semua Wilayah</option></select>
           <select id="filterKegiatanPenerima" class="pm-bebas" style="max-width:380px; margin:0;"><option value="">Semua Kegiatan</option></select>
           <label style="display:flex; align-items:center; gap:6px; margin:0; font-size:13px;"><input type="checkbox" id="filterArsip" class="pm-bebas"> Tampilkan arsip</label>
           <label style="display:flex; align-items:center; gap:6px; margin:0; font-size:13px;"><input type="checkbox" id="pdfFoto" class="pm-bebas" checked> Sertakan foto di PDF</label>
@@ -2746,6 +2747,21 @@
 
     var cachedPenerimaList = [];
 
+    function isiFilterWilayah_() {
+      var sel = document.getElementById('filterWilayahPenerima');
+      if (!sel) return;
+      var dipilih = sel.value, peta = {};
+      (cachedPenerimaList || []).forEach(function (pm) {
+        var w = String(pm.Wilayah || '').trim();
+        if (w && !peta[w.toUpperCase()]) peta[w.toUpperCase()] = w;
+      });
+      var daftar = Object.keys(peta).map(function (k) { return peta[k]; }).sort(function (a, b) { return a.localeCompare(b, 'id'); });
+      var h = '<option value="">Semua Wilayah</option>';
+      daftar.forEach(function (w) { h += '<option value="' + escapeHtml(w.toUpperCase()) + '">' + escapeHtml(w) + '</option>'; });
+      sel.innerHTML = h;
+      sel.value = dipilih;
+    }
+
     function loadPenerimaTable() {
       var tbody = document.querySelector('#tabelPenerima tbody');
       tbody.innerHTML = '<tr><td colspan="8" class="empty">Memuat data penerima manfaat...</td></tr>';
@@ -2753,6 +2769,7 @@
         if (!res.success) { showError(res); return; }
         cachedPenerimaList = res.data || [];
         refreshKegiatanOptions_();
+        isiFilterWilayah_();
         renderPenerimaTable(cachedPenerimaList);
         refreshStatusTerdaftar_();
       });
@@ -2765,9 +2782,11 @@
 
       var fProg = $id('filterProgramPenerima') ? $id('filterProgramPenerima').value : '';
       var fKeg = $id('filterKegiatanPenerima') ? $id('filterKegiatanPenerima').value : '';
+      var fWil = $id('filterWilayahPenerima') ? $id('filterWilayahPenerima').value : '';
       var tampilArsip = $id('filterArsip') && $id('filterArsip').checked;
       var filtered = (list || []).filter(function (pm) {
         if (pm.Arsip && !tampilArsip) return false;
+        if (fWil && String(pm.Wilayah || '').trim().toUpperCase() !== fWil) return false;
         if (fProg === '__lama') { if (pm.Program) return false; }
         else if (fProg && String(pm.Program || '').toUpperCase() !== fProg) return false;
         if (fKeg) {
@@ -2781,7 +2800,7 @@
       });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty">' + ((q || fProg || fKeg) ? 'Tidak ada penerima yang cocok dengan pencarian/filter.' : 'Belum ada penerima terdaftar. Daftarkan lewat form di atas.') + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">' + ((q || fProg || fKeg || fWil) ? 'Tidak ada penerima yang cocok dengan pencarian/filter.' : 'Belum ada penerima terdaftar. Daftarkan lewat form di atas.') + '</td></tr>';
         return;
       }
 
@@ -3351,7 +3370,7 @@
         $id('pm_size').value = pm.Size || '';
         if (pm.Program) $id('pm_program').value = pm.Program;
         if (pm.NamaDonatur) $id('pm_donatur').value = pm.NamaDonatur;
-        if (pm.Kegiatan) $id('pm_kegiatan').value = pm.Kegiatan;
+        isiKegiatan_('pm_kegiatan', '-- Pilih kegiatan --', $id('pm_program').value, pm.Kegiatan || '');
       }
     });
 
@@ -3392,7 +3411,7 @@
           // Program & donatur dipertahankan agar bisa langsung input anak berikutnya untuk donatur yang sama
           $id('pm_program').value = programTersimpan_.program;
           $id('pm_donatur').value = programTersimpan_.donatur;
-          $id('pm_kegiatan').value = programTersimpan_.kegiatan;
+          isiKegiatan_('pm_kegiatan', '-- Pilih kegiatan --', programTersimpan_.program, programTersimpan_.kegiatan);
           $id('pm_wilayah').value = '';
           resetOrtuAnak_();
           resetFotoPm_();
@@ -3406,7 +3425,9 @@
       return Object.keys(pilihanPenerima).filter(function (k) { return pilihanPenerima[k]; });
     }
 
-    $id('filterProgramPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
+    $id('filterProgramPenerima').addEventListener('change', function () { terapkanFilterKegiatan_(); renderPenerimaTable(cachedPenerimaList); });
+    $id('filterWilayahPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
+    $id('pm_program').addEventListener('change', function () { terapkanFilterKegiatan_(); });
     $id('filterKegiatanPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
     $id('filterArsip').addEventListener('change', function (e) {
       $id('btnPulihkan').style.display = e.target.checked ? '' : 'none';
@@ -3461,32 +3482,58 @@
       });
     }
 
-    // Isi dropdown kegiatan dari: (1) program berstatus Aktif di sheet Program (jika tidak ada yang aktif, semua program),
-    // (2) kegiatan yang sudah tercatat pada data penerima. Nilai opsi = teks label.
+    // Dropdown kegiatan/deskripsi disaring mengikuti Nama Program yang dipilih; hanya deskripsi program berstatus Aktif yang tampil.
+    // Peta label -> nama program tetap memuat semua program + kegiatan lama pada data penerima (dipakai filter tabel).
+    var kegiatanAktif_ = [];
     var programCache_ = [];
     function refreshKegiatanOptions_() {
       var peta = {};
-      var aktif = programCache_.filter(function (p) { return String(p.Status || '').trim().toLowerCase() === 'aktif'; });
-      var sumber = aktif.length ? aktif : programCache_;
-      sumber.forEach(function (p) {
+      kegiatanAktif_ = [];
+      programCache_.forEach(function (p) {
         var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
         var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
-        if (label) peta[label] = nm.toUpperCase();
+        if (!label) return;
+        peta[label] = nm.toUpperCase();
+        if (String(p.Status || '').trim().toLowerCase() === 'aktif') kegiatanAktif_.push({ label: label, program: nm.toUpperCase() });
       });
       (cachedPenerimaList || []).forEach(function (pm) {
         var k = String(pm.Kegiatan || '').trim();
         if (k && peta[k] === undefined) peta[k] = String(pm.Program || '').trim().toUpperCase();
       });
       kegiatanProgramMap_ = peta;
-      [['pg_kegiatan', '-- Kegiatan / deskripsi (opsional) --'], ['pm_kegiatan', '-- Pilih kegiatan --'], ['filterKegiatanPenerima', 'Semua Kegiatan']].forEach(function (x) {
-        var selKg = document.getElementById(x[0]);
-        if (!selKg) return;
-        var dipilih = selKg.value;
-        var h = '<option value="">' + x[1] + '</option>';
-        Object.keys(peta).forEach(function (label) { h += '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>'; });
-        selKg.innerHTML = h;
-        selKg.value = dipilih;
+      terapkanFilterKegiatan_();
+    }
+
+    function isiKegiatan_(selId, placeholder, program, nilai) {
+      var sel = document.getElementById(selId);
+      if (!sel) return;
+      var prog = String(program || '').trim().toUpperCase();
+      var dipilih = (nilai !== undefined) ? nilai : sel.value;
+      var h = '<option value="">' + placeholder + '</option>', ada = {};
+      kegiatanAktif_.forEach(function (k) {
+        if (prog && k.program !== prog) return;
+        if (ada[k.label]) return;
+        ada[k.label] = true;
+        h += '<option value="' + escapeHtml(k.label) + '">' + escapeHtml(k.label) + '</option>';
       });
+      // pertahankan pilihan sebelumnya hanya jika masih sesuai program (mis. saat mengedit data lama)
+      var milik = kegiatanProgramMap_[dipilih];
+      if (dipilih && (!prog || milik === undefined || milik === prog)) {
+        if (!ada[dipilih]) h += '<option value="' + escapeHtml(dipilih) + '">' + escapeHtml(dipilih) + '</option>';
+      } else {
+        dipilih = '';
+      }
+      sel.innerHTML = h;
+      sel.value = dipilih;
+    }
+
+    function terapkanFilterKegiatan_() {
+      var pmProg = $id('pm_program') ? $id('pm_program').value : '';
+      var fp = $id('filterProgramPenerima') ? $id('filterProgramPenerima').value : '';
+      if (fp === '__lama') fp = '';
+      isiKegiatan_('pm_kegiatan', '-- Pilih kegiatan --', pmProg);
+      isiKegiatan_('pg_kegiatan', '-- Kegiatan / deskripsi (opsional) --', fp);
+      isiKegiatan_('filterKegiatanPenerima', 'Semua Kegiatan', fp);
     }
 
     function getPendingPenerimaNames() {
