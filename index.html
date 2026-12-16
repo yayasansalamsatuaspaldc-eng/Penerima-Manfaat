@@ -1830,7 +1830,7 @@
         var dTgl = document.getElementById('d_tanggal');
         if (dTgl && !dTgl.value) dTgl.value = new Date().toISOString().split('T')[0];
       }
-      if (name === 'penerima') { loadPenerimaTable(); loadSumberAnak(); }
+      if (name === 'penerima') { loadProgramOptions(); loadPenerimaTable(); loadSumberAnak(); }
       if (name === 'distribusi') {
         loadProgramOptions();
         loadPenerimaOptions();
