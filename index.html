@@ -1821,9 +1821,26 @@
       return new Promise(function (resolve) { setTimeout(resolve, ms); });
     }
 
-    function callBackend(action, payload, attempt) {
+    // Gerbang: selama masuk otomatis (SSO Hub) berjalan, permintaan yang butuh login ditahan dulu
+    // supaya terkirim DENGAN token (kalau tidak, server menolak dan data tidak pernah termuat).
+    var authGate_ = null, authGateOpen_ = null;
+    var AKSI_TANPA_LOGIN_ = ['getDashboardData', 'getPrograms', 'login', 'ssoLogin', 'logout'];
+    function bukaGerbangAuth_() {
+      var fn = authGateOpen_;
+      authGate_ = null; authGateOpen_ = null;
+      if (fn) fn();
+    }
+    function tutupGerbangAuth_() {
+      if (authGate_) return;
+      authGate_ = new Promise(function (resolve) { authGateOpen_ = resolve; });
+    }
+
+    function callBackendCore_(action, payload, attempt) {
       attempt = attempt || 1;
       var MAX_ATTEMPT = 3;
+      if (authGate_ && AKSI_TANPA_LOGIN_.indexOf(action) === -1) {
+        return authGate_.then(function () { return callBackendCore_(action, payload, attempt); });
+      }
       var tokenKirim = getSessionToken_();
       return callBackendOnce(action, payload).then(function (res) {
         if (res && res.unauthorized) {
@@ -1840,10 +1857,101 @@
         if (attempt < MAX_ATTEMPT) {
           console.warn('Percobaan ke-' + attempt + ' gagal (' + err.message + '), mencoba ulang...');
           return delay(1200 * attempt).then(function () {
-            return callBackend(action, payload, attempt + 1);
+            return callBackendCore_(action, payload, attempt + 1);
           });
         }
         return { success: false, message: 'Gagal menghubungi server: ' + err.message };
+      });
+    }
+
+    // ---------- INDIKATOR LOADING (logo YASSA berputar) ----------
+    var LOGO_LOADER_URL_ = 'https://github.com/yayasansalamsatuaspaldc-eng/yassa/blob/main/logo_yassa.png?raw=true';
+    var AKSI_SIMPAN_ = ['addPenyaluran', 'lengkapiBuktiPenyaluran', 'addDonasi', 'addProgram', 'toggleProgramStatus',
+                        'arsipkanPenerima', 'daftarPenerima', 'saveUkuranAnak', 'simpanPDFkeDrive'];
+    var AKSI_LOGIN_ = ['login', 'ssoLogin'];
+    var loaderState_ = { n: 0, blocking: 0, label: '', showTimer: null, hideTimer: null, visible: false, shownAt: 0 };
+
+    (function pasangLoader_() {
+      var css = document.createElement('style');
+      css.textContent = [
+        '#yassaLoader{position:fixed;inset:0;z-index:100002;display:none;pointer-events:none;}',
+        '#yassaLoader.show{display:block;}',
+        '#yassaLoader .yl-backdrop{position:absolute;inset:0;background:rgba(2,6,16,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .2s;}',
+        '#yassaLoader.blocking{pointer-events:auto;}',
+        '#yassaLoader.blocking .yl-backdrop{opacity:1;}',
+        '#yassaLoader .yl-box{position:absolute;display:flex;align-items:center;gap:12px;background:var(--card,#111a2b);color:var(--text,#fff);',
+        '  border:1px solid var(--border,rgba(255,255,255,.12));box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13px;font-weight:600;',
+        '  left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:8px 16px 8px 8px;border-radius:999px;animation:ylIn .2s ease-out;}',
+        '#yassaLoader.blocking .yl-box{top:50%;transform:translate(-50%,-50%);flex-direction:column;gap:14px;padding:26px 34px;border-radius:24px;font-size:14px;animation:ylInBig .22s ease-out;}',
+        '.yl-mark{position:relative;width:34px;height:34px;flex-shrink:0;}',
+        '#yassaLoader.blocking .yl-mark{width:76px;height:76px;}',
+        '.yl-ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(52,211,153,.18);border-top-color:#34d399;border-right-color:#34d399;animation:ylSpin .9s linear infinite;}',
+        '#yassaLoader.blocking .yl-ring{border-width:4px;}',
+        '.yl-logo{position:absolute;inset:18%;width:64%;height:64%;object-fit:contain;animation:ylPulse 1.6s ease-in-out infinite;}',
+        '.yl-dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:ylDots 1.2s steps(4,end) infinite;}',
+        '@keyframes ylSpin{to{transform:rotate(360deg);}}',
+        '@keyframes ylPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(.88);opacity:.8;}}',
+        '@keyframes ylDots{0%{content:"";}25%{content:".";}50%{content:"..";}75%{content:"...";}}',
+        '@keyframes ylIn{from{opacity:0;transform:translate(-50%,-8px);}to{opacity:1;transform:translate(-50%,0);}}',
+        '@keyframes ylInBig{from{opacity:0;transform:translate(-50%,-46%) scale(.96);}to{opacity:1;transform:translate(-50%,-50%) scale(1);}}',
+        '@media (prefers-reduced-motion:reduce){.yl-ring{animation-duration:2.4s;}.yl-logo,.yl-dots::after{animation:none;}}'
+      ].join('\n');
+      document.head.appendChild(css);
+      var el = document.createElement('div');
+      el.id = 'yassaLoader';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.innerHTML = '<div class="yl-backdrop"></div><div class="yl-box"><div class="yl-mark"><div class="yl-ring"></div>' +
+        '<img class="yl-logo" alt="" src="' + LOGO_LOADER_URL_ + '" onerror="this.style.display=\'none\'"></div>' +
+        '<span><span id="ylLabel">Memuat data</span><span class="yl-dots"></span></span></div>';
+      document.body.appendChild(el);
+    })();
+
+    function loaderRender_() {
+      var el = document.getElementById('yassaLoader');
+      if (!el) return;
+      var st = loaderState_;
+      el.classList.toggle('blocking', st.blocking > 0);
+      document.getElementById('ylLabel').textContent = st.label || 'Memuat data';
+      el.classList.add('show');
+      if (!st.visible) { st.visible = true; st.shownAt = Date.now(); }
+    }
+
+    function loaderMulai_(action) {
+      var st = loaderState_;
+      st.n++;
+      if (AKSI_SIMPAN_.indexOf(action) !== -1) { st.blocking++; st.label = 'Menyimpan data'; }
+      else if (AKSI_LOGIN_.indexOf(action) !== -1) { st.blocking++; st.label = 'Masuk ke sistem'; }
+      else if (!st.blocking) st.label = 'Memuat data';
+      if (st.hideTimer) { clearTimeout(st.hideTimer); st.hideTimer = null; }
+      if (st.visible) loaderRender_();
+      // Tunda sebentar agar permintaan super cepat tidak membuat layar berkedip
+      else if (!st.showTimer) st.showTimer = setTimeout(function () { st.showTimer = null; if (st.n > 0) loaderRender_(); }, st.blocking ? 0 : 250);
+      else if (st.blocking) { clearTimeout(st.showTimer); st.showTimer = null; loaderRender_(); }
+    }
+
+    function loaderSelesai_(action) {
+      var st = loaderState_;
+      st.n = Math.max(0, st.n - 1);
+      if (AKSI_SIMPAN_.indexOf(action) !== -1 || AKSI_LOGIN_.indexOf(action) !== -1) st.blocking = Math.max(0, st.blocking - 1);
+      if (st.n > 0) { if (st.visible) { if (!st.blocking) st.label = 'Memuat data'; loaderRender_(); } return; }
+      if (st.showTimer) { clearTimeout(st.showTimer); st.showTimer = null; }
+      if (!st.visible) return;
+      var sisa = Math.max(0, 450 - (Date.now() - st.shownAt));   // tampil minimal 0,45 dtk supaya tidak berkedip
+      st.hideTimer = setTimeout(function () {
+        var el = document.getElementById('yassaLoader');
+        if (el && st.n === 0) { el.classList.remove('show', 'blocking'); st.visible = false; st.blocking = 0; }
+      }, sisa);
+    }
+
+    function callBackend(action, payload) {
+      loaderMulai_(action);
+      return callBackendCore_(action, payload).then(function (res) {
+        loaderSelesai_(action);
+        return res;
+      }, function (err) {
+        loaderSelesai_(action);
+        throw err;
       });
     }
 
@@ -3792,12 +3900,14 @@
       var hubTok = hubTokenSaatIni_();
       if (!hubTok) { infoLogin_('sesi server habis & tidak ada token Hub untuk masuk ulang.'); tampilkanLogin_(); return; }
       sessionRestoring_ = true;
+      tutupGerbangAuth_();
       callBackend('ssoLogin', { hubToken: hubTok }).then(function (res) {
         sessionRestoring_ = false;
+        bukaGerbangAuth_();
         if (res && res.success && res.data) {
           applyLoginState(res.data, true);
           toast('Sesi diperbarui otomatis.');
-          refreshAfterLogin_();
+          muatUlangTampilanAktif_();
         } else {
           console.warn('Sesi ulang via Hub gagal:', res);
           toast('Sesi habis: ' + ((res && res.message) || 'silakan login ulang'));
@@ -3806,11 +3916,20 @@
         }
       }).catch(function () {
         sessionRestoring_ = false;
+        bukaGerbangAuth_();
         tampilkanLogin_();
       });
     }
 
     // Muat ulang dashboard setelah login berhasil (data tren butuh token).
+    // Muat ulang tab yang sedang terbuka (dipakai setelah sesi diperbarui otomatis).
+    function muatUlangTampilanAktif_() {
+      try {
+        var aktif = document.querySelector('.view.active');
+        if (aktif && aktif.id.indexOf('view-') === 0) showView(aktif.id.substring(5));
+      } catch (e) {}
+    }
+
     function refreshAfterLogin_() {
       try {
         var aktif = document.querySelector('.view.active');
@@ -3915,7 +4034,7 @@
             '</div>' +
             '<p class="login-hint">Butuh akun? Hubungi Superadmin untuk didaftarkan di sheet "Akun".</p>' +
             '<p id="loginSsoInfo" class="login-hint" style="color:#f59e0b;margin-top:8px;"></p>' +
-            '<p class="login-hint" style="opacity:.5;font-size:11px;margin-top:4px;">Versi: sso-fix-2 (18 Des 2026)</p>' +
+            '<p class="login-hint" style="opacity:.5;font-size:11px;margin-top:4px;">Versi: sso-fix-4 + loader (18 Des 2026)</p>' +
           '</div>' +
         '</div>';
       document.body.insertAdjacentHTML('beforeend', modalHtml);
@@ -4051,17 +4170,20 @@
         if (hubTokenAktif) {
           // Identitas dari Hub diverifikasi server; role & token diterbitkan server (bukan dari browser)
           sessionRestoring_ = true;
+          tutupGerbangAuth_();
           callBackend('ssoLogin', { hubToken: hubTokenAktif }).then(function (res) {
             sessionRestoring_ = false;
-            if (res && res.success && res.data) { applyLoginState(res.data, true); refreshAfterLogin_(); }
+            if (res && res.success && res.data) { applyLoginState(res.data, true); bukaGerbangAuth_(); refreshAfterLogin_(); }
             else {
               console.warn('SSO Hub gagal:', res);
               toast('Masuk otomatis gagal: ' + ((res && res.message) || 'tidak diketahui'));
               infoLogin_((res && res.message) || 'tidak diketahui');
+              bukaGerbangAuth_();
               promptLogin();
             }
           }).catch(function (err) {
             sessionRestoring_ = false;
+            bukaGerbangAuth_();
             console.warn('SSO Hub error:', err);
             toast('Masuk otomatis gagal: ' + ((err && err.message) || 'tidak bisa menghubungi server'));
             infoLogin_((err && err.message) || 'tidak bisa menghubungi server');
