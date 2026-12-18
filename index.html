@@ -2288,6 +2288,7 @@
           '<div class="ledger-rows">' +
             '<div class="row-num"><span>Dana Masuk</span><b style="color:var(--yassa-green-text)">' + formatRp(p.totalMasuk) + '</b></div>' +
             '<div class="row-num"><span>Sudah Tersalurkan</span><b style="color:var(--blue)">' + formatRp(p.totalTersalurkan) + '</b></div>' +
+            (Number(p.totalTransport) > 0 ? '<div class="row-num"><span>Biaya Transport</span><b>' + formatRp(p.totalTransport) + '</b></div>' : '') +
             '<div class="row-num"><span>Sisa Saldo</span><b>' + formatRp(p.saldo) + '</b></div>' +
           '</div>' +
           (p.targetDana > 0
@@ -2316,9 +2317,10 @@
       var grup = {}, urut = [];
       programs.forEach(function (p) {
         var s = sumberDanaDari_(p.nama);
-        if (!grup[s.key]) { grup[s.key] = { label: s.label, masuk: 0, salur: 0, saldo: 0 }; urut.push(s.key); }
+        if (!grup[s.key]) { grup[s.key] = { label: s.label, masuk: 0, salur: 0, trans: 0, saldo: 0 }; urut.push(s.key); }
         grup[s.key].masuk += Number(p.totalMasuk || 0);
         grup[s.key].salur += Number(p.totalTersalurkan || 0);
+        grup[s.key].trans += Number(p.totalTransport || 0);
         grup[s.key].saldo += Number(p.saldo || 0);
       });
       var cells = urut.map(function (k) {
@@ -2328,6 +2330,7 @@
           '<div class="ledger-rows">' +
             '<div class="row-num"><span>Dana Masuk</span><b style="color:var(--yassa-green-text)">' + formatRp(g.masuk) + '</b></div>' +
             '<div class="row-num"><span>Sudah Tersalurkan</span><b style="color:var(--blue)">' + formatRp(g.salur) + '</b></div>' +
+            (g.trans > 0 ? '<div class="row-num"><span>Biaya Transport</span><b>' + formatRp(g.trans) + '</b></div>' : '') +
             '<div class="row-num"><span>Sisa Saldo</span><b>' + formatRp(g.saldo) + '</b></div>' +
           '</div></div>';
       }).join('');
