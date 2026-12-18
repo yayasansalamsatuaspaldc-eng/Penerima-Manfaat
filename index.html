@@ -3785,6 +3785,8 @@
           toast('Sesi diperbarui otomatis.');
           refreshAfterLogin_();
         } else {
+          console.warn('Sesi ulang via Hub gagal:', res);
+          toast('Sesi habis: ' + ((res && res.message) || 'silakan login ulang'));
           tampilkanLogin_();
         }
       }).catch(function () {
@@ -4035,14 +4037,21 @@
           callBackend('ssoLogin', { hubToken: hubTokenAktif }).then(function (res) {
             sessionRestoring_ = false;
             if (res && res.success && res.data) { applyLoginState(res.data, true); refreshAfterLogin_(); }
-            else { promptLogin(); }
-          }).catch(function () {
+            else {
+              console.warn('SSO Hub gagal:', res);
+              toast('Masuk otomatis gagal: ' + ((res && res.message) || 'tidak diketahui'));
+              promptLogin();
+            }
+          }).catch(function (err) {
             sessionRestoring_ = false;
+            console.warn('SSO Hub error:', err);
+            toast('Masuk otomatis gagal: ' + ((err && err.message) || 'tidak bisa menghubungi server'));
             promptLogin();
           });
         } else if (saved) {
           applyLoginState(JSON.parse(saved), false);
         } else {
+          console.warn('SSO Hub: tidak ada hubToken di URL maupun localStorage (yassa_token).');
           promptLogin();
         }
       } catch (e) {
