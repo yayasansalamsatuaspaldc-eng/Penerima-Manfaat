@@ -1512,8 +1512,8 @@
               <input type="text" id="pm_ortu" list="dl_ortu" placeholder="Ketik untuk mencari nama Alm...." autocomplete="off" required>
               <datalist id="dl_ortu"></datalist>
 
-              <label for="pm_anak">Nama Anak</label>
-              <select id="pm_anak" required></select>
+              <label for="pm_anak" id="lbl_pm_anak">Nama Anak</label>
+              <select id="pm_anak"></select>
 
               <label for="pm_sekolah">Sekolah &amp; Kelas (otomatis)</label>
               <input type="text" id="pm_sekolah" readonly tabindex="-1" placeholder="Terisi otomatis" style="opacity:.8;">
@@ -3380,6 +3380,20 @@
 
     function $id(i) { return document.getElementById(i); }
     function kunciTeks_(t) { return String(t || '').trim().toLowerCase(); }
+    // Program emergency: cukup pilih nama Alm., nama anak boleh dikosongkan.
+    function programEmergency_() { return /^(BADIK|BATAN|BASO)$/.test($id('pm_program').value); }
+    function aturLabelAnak_() {
+      var em = programEmergency_();
+      $id('lbl_pm_anak').textContent = em ? 'Nama Anak (opsional untuk program ini)' : 'Nama Anak';
+      var sel = $id('pm_anak');
+      if (sel.options.length && sel.options[0].value === '') {
+        var t = sel.options[0].textContent;
+        if (t.indexOf('Pilih Nama Anak') !== -1 || t.indexOf('Kosongkan') !== -1) {
+          sel.options[0].textContent = em ? '-- Kosongkan (hanya Alm.) --' : '-- Pilih Nama Anak --';
+        }
+      }
+    }
+
     function opsiKosong_(label) { return '<option value="">' + escapeHtml(label) + '</option>'; }
 
     function resetAutoFields_() {
@@ -3523,7 +3537,7 @@
         .sort(function (x, y) { return String(x.Nama).localeCompare(String(y.Nama), 'id'); });
       var terdaftar = {};
       cachedPenerimaList.forEach(function (pm) { terdaftar[String(pm.ID)] = true; });
-      $id('pm_anak').innerHTML = opsiKosong_('-- Pilih Nama Anak --') + anak.map(function (a) {
+      $id('pm_anak').innerHTML = opsiKosong_(programEmergency_() ? '-- Kosongkan (hanya Alm.) --' : '-- Pilih Nama Anak --') + anak.map(function (a) {
         return '<option value="' + escapeHtml(String(a.ID)) + '">' + escapeHtml(a.Nama) + (terdaftar[String(a.ID)] ? ' \u2713 terdaftar' : '') + '</option>';
       }).join('');
     }
@@ -3578,6 +3592,16 @@
     $id('formPenerima').addEventListener('submit', function (e) {
       e.preventDefault();
       if (fotoPmMemproses) { toast('Foto sedang diproses, coba lagi sebentar.'); return; }
+      var famRef = '';
+      if (!$id('pm_program').value) { toast('Pilih nama program dulu.'); return; }
+      if (!$id('pm_anak').value) {
+        if (!programEmergency_()) { toast('Nama anak wajib dipilih. Hanya program BADIK, BATAN, dan BASO yang boleh tanpa nama anak.'); return; }
+        var dKel = ortuDariTeks_();
+        if (!dKel) { toast('Pilih nama Alm. dari daftar saran yang muncul.'); return; }
+        var anakKel = sumberAnak.filter(function (a) { return kunciKeluarga_(a) === dKel.key; })[0];
+        if (!anakKel) { toast('Data keluarga tidak ditemukan.'); return; }
+        famRef = String(anakKel.ID);
+      }
       handleFormSubmit({
         form: this,
         loadingMsg: 'Mendaftarkan penerima...',
@@ -3590,6 +3614,7 @@
             donatur: $id('pm_donatur').value,
             kegiatan: $id('pm_kegiatan').value,
             anakId: $id('pm_anak').value,
+            keluargaRefId: famRef,
             fotoBase64: fotoPmData ? fotoPmData.base64 : '',
             fotoMime: fotoPmData ? fotoPmData.mime : '',
             kontak: $id('pm_kontak').value,
@@ -3605,6 +3630,7 @@
           isiKegiatan_('pm_kegiatan', '-- Pilih kegiatan --', programTersimpan_.program, programTersimpan_.kegiatan);
           $id('pm_wilayah').value = '';
           resetOrtuAnak_();
+          aturLabelAnak_();
           resetFotoPm_();
           loadPenerimaTable();
         }
@@ -3618,7 +3644,7 @@
 
     $id('filterProgramPenerima').addEventListener('change', function () { terapkanFilterKegiatan_(); renderPenerimaTable(cachedPenerimaList); });
     $id('filterWilayahPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
-    $id('pm_program').addEventListener('change', function () { terapkanFilterKegiatan_(); });
+    $id('pm_program').addEventListener('change', function () { terapkanFilterKegiatan_(); aturLabelAnak_(); });
     $id('filterKegiatanPenerima').addEventListener('change', function () { renderPenerimaTable(cachedPenerimaList); });
     $id('filterArsip').addEventListener('change', function (e) {
       $id('btnPulihkan').style.display = e.target.checked ? '' : 'none';
@@ -4034,7 +4060,7 @@
             '</div>' +
             '<p class="login-hint">Butuh akun? Hubungi Superadmin untuk didaftarkan di sheet "Akun".</p>' +
             '<p id="loginSsoInfo" class="login-hint" style="color:#f59e0b;margin-top:8px;"></p>' +
-            '<p class="login-hint" style="opacity:.5;font-size:11px;margin-top:4px;">Versi: sso-fix-4 + loader (18 Des 2026)</p>' +
+            '<p class="login-hint" style="opacity:.5;font-size:11px;margin-top:4px;">Versi: sso-fix-4 + loader + emergency (18 Des 2026)</p>' +
           '</div>' +
         '</div>';
       document.body.insertAdjacentHTML('beforeend', modalHtml);
