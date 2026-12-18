@@ -3768,6 +3768,10 @@
       try { return localStorage.getItem('yassa_token') || ''; } catch (e) { return ''; }
     }
 
+    function infoLogin_(msg) {
+      try { var el = document.getElementById('loginSsoInfo'); if (el) el.textContent = msg ? ('Masuk otomatis dari Hub gagal: ' + msg) : ''; } catch (e) {}
+    }
+
     function tampilkanLogin_() {
       document.body.classList.add('app-locked');
       var badge = document.getElementById('userBadge');
@@ -3786,7 +3790,7 @@
       try { sessionStorage.removeItem('yassaSession'); } catch (e) {}
 
       var hubTok = hubTokenSaatIni_();
-      if (!hubTok) { tampilkanLogin_(); return; }
+      if (!hubTok) { infoLogin_('sesi server habis & tidak ada token Hub untuk masuk ulang.'); tampilkanLogin_(); return; }
       sessionRestoring_ = true;
       callBackend('ssoLogin', { hubToken: hubTok }).then(function (res) {
         sessionRestoring_ = false;
@@ -3797,6 +3801,7 @@
         } else {
           console.warn('Sesi ulang via Hub gagal:', res);
           toast('Sesi habis: ' + ((res && res.message) || 'silakan login ulang'));
+          infoLogin_((res && res.message) || 'sesi habis');
           tampilkanLogin_();
         }
       }).catch(function () {
@@ -3909,6 +3914,8 @@
               '<button class="login-btn-submit" onclick="submitLogin()" id="loginBtn">Masuk</button>' +
             '</div>' +
             '<p class="login-hint">Butuh akun? Hubungi Superadmin untuk didaftarkan di sheet "Akun".</p>' +
+            '<p id="loginSsoInfo" class="login-hint" style="color:#f59e0b;margin-top:8px;"></p>' +
+            '<p class="login-hint" style="opacity:.5;font-size:11px;margin-top:4px;">Versi: sso-fix-2 (18 Des 2026)</p>' +
           '</div>' +
         '</div>';
       document.body.insertAdjacentHTML('beforeend', modalHtml);
@@ -4050,18 +4057,21 @@
             else {
               console.warn('SSO Hub gagal:', res);
               toast('Masuk otomatis gagal: ' + ((res && res.message) || 'tidak diketahui'));
+              infoLogin_((res && res.message) || 'tidak diketahui');
               promptLogin();
             }
           }).catch(function (err) {
             sessionRestoring_ = false;
             console.warn('SSO Hub error:', err);
             toast('Masuk otomatis gagal: ' + ((err && err.message) || 'tidak bisa menghubungi server'));
+            infoLogin_((err && err.message) || 'tidak bisa menghubungi server');
             promptLogin();
           });
         } else if (saved) {
           applyLoginState(JSON.parse(saved), false);
         } else {
           console.warn('SSO Hub: tidak ada hubToken di URL maupun localStorage (yassa_token).');
+          infoLogin_('Hub tidak mengirim token (hubToken kosong).');
           promptLogin();
         }
       } catch (e) {
