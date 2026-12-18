@@ -1403,6 +1403,13 @@
               <option value="Ya">Samarkan menjadi "Donatur YASSA"</option>
             </select>
 
+            <label for="p_satuan">Dihitung per</label>
+            <select id="p_satuan">
+              <option value="">Otomatis (Emergency Need = KK, donatur = Anak)</option>
+              <option value="KK">KK / keluarga</option>
+              <option value="Anak">Anak (nama anak wajib dipilih saat distribusi)</option>
+            </select>
+
             <label for="p_target">Target Dana (Rp) - Opsional</label>
             <input type="number" id="p_target" placeholder="0" class="mono">
 
@@ -2831,6 +2838,7 @@
             deskripsi: document.getElementById('p_deskripsi').value,
             sumberDana: document.getElementById('p_sumber').value,
             sembunyikanNama: document.getElementById('p_sembunyi').value,
+            satuanHitung: document.getElementById('p_satuan').value,
             targetDana: document.getElementById('p_target').value || 0,
             tanggalMulai: document.getElementById('p_mulai').value,
             tanggalSelesai: document.getElementById('p_selesai').value
@@ -3940,6 +3948,15 @@
       var tglRencana = document.getElementById('py_tanggal').value;
       if (mode === 'jadwal' && !tglRencana) {
         toast('Isi Tanggal Rencana dulu untuk menjadwalkan.');
+        return;
+      }
+
+      // Program yang dihitung per ANAK: nama anak wajib dipilih
+      var progDipilih = programCache_.filter(function (p) { return String(p.ID) === String(document.getElementById('py_program').value); })[0];
+      var satuanProg = progDipilih ? String(progDipilih.SatuanHitung || '').trim() : '';
+      if (!satuanProg && progDipilih && String(progDipilih.SumberDana || '').trim() && !/emergency/i.test(progDipilih.SumberDana)) satuanProg = 'Anak';
+      if (satuanProg === 'Anak' && !document.getElementById('py_penerima').value) {
+        toast('Program ini dihitung per anak. Pilih nama anak dulu.');
         return;
       }
 
