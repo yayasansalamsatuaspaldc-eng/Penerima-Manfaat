@@ -1622,8 +1622,8 @@
 
       <div class="card">
         <div class="card-header">
-          <h3>Jadwalkan Distribusi (Oleh Korwil)</h3>
-          <p>Tentukan program, anak penerima, bentuk bantuan, serta jadwal rencana penyerahan.</p>
+          <h3>Catat Distribusi (Oleh Korwil)</h3>
+          <p>Isi data bantuan, lalu langsung unggah foto dan kwitansi. Belum dibagikan? Pakai tombol "Jadwalkan saja".</p>
         </div>
         <form id="formPenyaluran">
           <div class="grid-2">
@@ -1647,12 +1647,13 @@
               <label for="py_nilai">Nilai Bantuan (Rp)</label>
               <input type="number" id="py_nilai" required class="mono">
 
-              <label for="py_tanggal">Tanggal Rencana Diberikan</label>
-              <input type="date" id="py_tanggal" required>
+              <label for="py_tanggal">Tanggal Rencana (isi hanya jika "Jadwalkan saja")</label>
+              <input type="date" id="py_tanggal">
             </div>
           </div>
           <div class="actions">
-            <button type="submit" class="btn">Jadwalkan Bantuan</button>
+            <button type="submit" id="btnSimpanLangsung" class="btn">Simpan &amp; Unggah Bukti</button>
+            <button type="button" id="btnJadwalkanSaja" class="btn small" style="background:transparent;border:1px solid var(--border, #334155);color:inherit;">Jadwalkan saja</button>
           </div>
         </form>
       </div>
@@ -3809,16 +3810,39 @@
       }
     });
 
+    // Mode simpan: 'langsung' (default) = simpan lalu buka modal bukti; 'jadwal' = hanya jadwalkan.
+    var modePenyaluran_ = 'langsung';
+    function tanggalHariIni_() {
+      var d = new Date();
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+    document.getElementById('btnSimpanLangsung').addEventListener('click', function () { modePenyaluran_ = 'langsung'; });
+    document.getElementById('btnJadwalkanSaja').addEventListener('click', function () {
+      modePenyaluran_ = 'jadwal';
+      var f = document.getElementById('formPenyaluran');
+      if (f.reportValidity()) { f.requestSubmit(); } else { modePenyaluran_ = 'langsung'; }
+    });
+
     document.getElementById('formPenyaluran').addEventListener('submit', function (e) {
       e.preventDefault();
+      var mode = modePenyaluran_;
+      modePenyaluran_ = 'langsung';
+
+      var tglRencana = document.getElementById('py_tanggal').value;
+      if (mode === 'jadwal' && !tglRencana) {
+        toast('Isi Tanggal Rencana dulu untuk menjadwalkan.');
+        return;
+      }
+
       var selPenerima = document.getElementById('py_penerima');
       var namaPenerimaText = selPenerima.options[selPenerima.selectedIndex].text;
+      var nilaiAwal = document.getElementById('py_nilai').value;   // disimpan dulu, form di-reset setelah sukses
 
       handleFormSubmit({
         form: this,
-        loadingMsg: 'Menjadwalkan bantuan...',
+        loadingMsg: mode === 'jadwal' ? 'Menjadwalkan bantuan...' : 'Menyimpan data bantuan...',
         action: 'addPenyaluran',
-        successMsg: 'Bantuan berhasil dijadwalkan.',
+        successMsg: mode === 'jadwal' ? 'Bantuan berhasil dijadwalkan.' : 'Data tersimpan. Silakan unggah bukti.',
         buildData: function () {
           return {
             programId: document.getElementById('py_program').value,
@@ -3828,12 +3852,15 @@
             wilayah: document.getElementById('py_wilayah').value,
             itemBantuan: document.getElementById('py_item').value,
             nilaiRp: document.getElementById('py_nilai').value,
-            tanggalJadwal: document.getElementById('py_tanggal').value
+            tanggalJadwal: tglRencana || tanggalHariIni_()
           };
         },
-        onSuccess: function () {
+        onSuccess: function (res) {
           loadTerjadwal();
           loadPenerimaOptions();
+          if (mode === 'langsung' && res && res.data) {
+            bukaModalBukti(res.data, nilaiAwal);
+          }
         }
       });
     });
@@ -3879,7 +3906,7 @@
         return;
       }
       document.getElementById('bk_id').value = id;
-      document.getElementById('bk_tanggal').value = new Date().toISOString().split('T')[0];
+      document.getElementById('bk_tanggal').value = tanggalHariIni_();
       document.getElementById('bk_nilai').value = nilaiAwal;
       document.getElementById('bk_akun_kas').value = '';   // wajib dipilih ulang tiap penyaluran
       document.getElementById('modalBukti').style.display = 'block';
