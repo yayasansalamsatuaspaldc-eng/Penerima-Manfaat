@@ -3690,6 +3690,7 @@
           if (!sel) return;
           sel.innerHTML = '<option value="">-- Pilih Program --</option>';
           res.data.forEach(function (p) {
+            if (id === 'py_program' && String(p.Status || '').trim().toLowerCase() !== 'aktif') return;   // distribusi hanya untuk program Aktif
             var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
             var label = !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds);
             sel.innerHTML += '<option value="' + escapeHtml(p.ID) + '">' + escapeHtml(label) + '</option>';
@@ -3785,7 +3786,11 @@
           sel.innerHTML = '<option value="">-- Pilih Anak Yatim --</option>';
           res.data.forEach(function (pm) {
             if (!pm.Arsip && pendingNames.indexOf(pm.Nama) === -1) {
-              sel.innerHTML += '<option value="' + escapeHtml(pm.ID) + '" data-wilayah="' + escapeHtml(pm.Wilayah || '') + '" data-kontak="' + escapeHtml(pm.Kontak || '') + '">' + escapeHtml(pm.Nama) + '</option>';
+              // Baris keluarga (program emergency tanpa nama anak) sudah bernama "Keluarga Alm. X".
+              // Baris anak diberi tambahan nama orang tua Alm. supaya mudah dikenali.
+              var labelAnak = pm.Nama || (pm.NamaOrtuAlm ? 'Keluarga Alm. ' + pm.NamaOrtuAlm : '(tanpa nama)');
+              if (pm.Nama && !pm.Keluarga && pm.NamaOrtuAlm) labelAnak += ' \u2014 Alm. ' + pm.NamaOrtuAlm;
+              sel.innerHTML += '<option value="' + escapeHtml(pm.ID) + '" data-nama="' + escapeHtml(pm.Nama || labelAnak) + '" data-wilayah="' + escapeHtml(pm.Wilayah || '') + '" data-kontak="' + escapeHtml(pm.Kontak || '') + '">' + escapeHtml(labelAnak) + '</option>';
             }
           });
           if (!res.data.length || res.data.every(function (pm) { return pm.Arsip || pendingNames.indexOf(pm.Nama) !== -1; })) {
@@ -3835,7 +3840,8 @@
       }
 
       var selPenerima = document.getElementById('py_penerima');
-      var namaPenerimaText = selPenerima.options[selPenerima.selectedIndex].text;
+      var optPenerima = selPenerima.options[selPenerima.selectedIndex];
+      var namaPenerimaText = optPenerima.getAttribute('data-nama') || optPenerima.text;   // nama asli, bukan label dropdown
       var nilaiAwal = document.getElementById('py_nilai').value;   // disimpan dulu, form di-reset setelah sukses
 
       handleFormSubmit({
