@@ -1446,6 +1446,17 @@
               </div>
             </div>
 
+            <label for="d_akun_kas">Diterima di Akun Kas / Bank</label>
+            <select id="d_akun_kas" required>
+              <option value="" disabled selected>Pilih akun penerima...</option>
+                  <option value="1001">1001 - Kas Tunai Yayasan</option>
+                  <option value="1002">1002 - Bank BJB (YASSA)</option>
+                  <option value="1003">1003 - Bank BSI (UPZ YASSA)</option>
+                  <option value="1004">1004 - Bank BCA (Ahmad Sahmani)</option>
+                  <option value="1005">1005 - Saldo Midtrans / QRIS / Kitabisa</option>
+            </select>
+            <p class="field-hint">Menentukan akun kas/bank yang bertambah di Buku Besar. Pilih sesuai tempat uang benar-benar masuk.</p>
+
             <div class="actions">
               <button type="submit" class="btn">Simpan Donasi</button>
             </div>
@@ -1681,6 +1692,17 @@
 
         <label for="bk_transport">Uang Transport / Operasional (Rp)</label>
         <input type="number" id="bk_transport" placeholder="Contoh: 50000" value="0" class="mono">
+
+        <label for="bk_akun_kas">Dibayar dari Akun Kas / Bank</label>
+        <select id="bk_akun_kas" required>
+          <option value="" disabled selected>Pilih akun sumber dana...</option>
+          <option value="1001">1001 - Kas Tunai Yayasan</option>
+          <option value="1002">1002 - Bank BJB (YASSA)</option>
+          <option value="1003">1003 - Bank BSI (UPZ YASSA)</option>
+          <option value="1004">1004 - Bank BCA (Ahmad Sahmani)</option>
+          <option value="1005">1005 - Saldo Midtrans / QRIS / Kitabisa</option>
+        </select>
+        <p class="field-hint">Akun yang berkurang di Buku Besar saat penyaluran ini dicatat.</p>
 
         <div class="upload-group-title">1. Bukti Foto Kegiatan</div>
         <div class="upload-stack">
@@ -2272,6 +2294,42 @@
       '</div>';
     }
 
+    // Pengelompokan program menurut SUMBER DANA (sama dengan pemetaan jurnal di Buku Besar)
+    function sumberDanaDari_(nama) {
+      var n = String(nama || '').toUpperCase();
+      if (/BADIK|BATAN|BASO/.test(n)) return { key: 'EMERGENCY', label: 'Dana Emergency (BADIK · BATAN · BASO)' };
+      if (n.indexOf('PEDAS') !== -1) return { key: 'PEDAS', label: 'Donatur Disabilitas (PEDAS)' };
+      if (n.indexOf('SAPA') !== -1) return { key: 'SAPA', label: 'Orang Tua Asuh (SAPA)' };
+      if (n.indexOf('GOPAY') !== -1) return { key: 'UMUM', label: 'Kotak Berbagi & Donasi Umum (GOPAY)' };
+      return { key: 'LAIN', label: 'Program Lainnya' };
+    }
+
+    function renderSumberDanaHtml(programs) {
+      var grup = {}, urut = [];
+      programs.forEach(function (p) {
+        var s = sumberDanaDari_(p.nama);
+        if (!grup[s.key]) { grup[s.key] = { label: s.label, masuk: 0, salur: 0, saldo: 0 }; urut.push(s.key); }
+        grup[s.key].masuk += Number(p.totalMasuk || 0);
+        grup[s.key].salur += Number(p.totalTersalurkan || 0);
+        grup[s.key].saldo += Number(p.saldo || 0);
+      });
+      var cells = urut.map(function (k) {
+        var g = grup[k];
+        return '<div style="border:1px solid var(--border); border-radius:12px; padding:14px;">' +
+          '<h3 style="font-size:14px; margin:0 0 8px;">' + escapeHtml(g.label) + '</h3>' +
+          '<div class="ledger-rows">' +
+            '<div class="row-num"><span>Dana Masuk</span><b style="color:var(--yassa-green-text)">' + formatRp(g.masuk) + '</b></div>' +
+            '<div class="row-num"><span>Sudah Tersalurkan</span><b style="color:var(--blue)">' + formatRp(g.salur) + '</b></div>' +
+            '<div class="row-num"><span>Sisa Saldo</span><b>' + formatRp(g.saldo) + '</b></div>' +
+          '</div></div>';
+      }).join('');
+      return '<div class="card" style="margin-bottom:16px;">' +
+        '<h3 style="margin:0 0 4px;">Saldo per Sumber Dana</h3>' +
+        '<p style="margin:0 0 12px; color:var(--muted); font-size:13px;">BADIK, BATAN, dan BASO memakai satu sumber dana emergency, jadi saldonya dibaca gabungan.</p>' +
+        '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px;">' + cells + '</div>' +
+      '</div>';
+    }
+
     function renderDashboard(programs) {
       var wrap = document.getElementById('dashboardList');
 
@@ -2313,6 +2371,8 @@
           '<span class="kpi-sub">Kas tersedia lintas program</span>' +
         '</div>' +
       '</div>';
+
+      html += renderSumberDanaHtml(programs);
 
       html += '<div class="card chart-card">' +
         '<div class="chart-header">' +
@@ -2646,7 +2706,8 @@
             namaDonatur: document.getElementById('d_nama').value,
             jumlah: document.getElementById('d_jumlah').value,
             tanggal: document.getElementById('d_tanggal').value,
-            metode: document.getElementById('d_metode').value
+            metode: document.getElementById('d_metode').value,
+            akunKas: document.getElementById('d_akun_kas').value
           };
         },
         onSuccess: function () {
@@ -2707,6 +2768,7 @@
           tanggalRealisasi: document.getElementById('bk_tanggal').value,
           nilaiRealisasi: document.getElementById('bk_nilai').value,
           uangTransport: document.getElementById('bk_transport').value,
+          akunKas: document.getElementById('bk_akun_kas').value,
           fotoBase64: (dF1 && dF1.base64) || '', fotoMime: (dF1 && dF1.mime) || '', fotoName: (dF1 && dF1.name) || '',
           foto2Base64: (dF2 && dF2.base64) || '', foto2Mime: (dF2 && dF2.mime) || '', foto2Name: (dF2 && dF2.name) || '',
           foto3Base64: (dF3 && dF3.base64) || '', foto3Mime: (dF3 && dF3.mime) || '', foto3Name: (dF3 && dF3.name) || '',
@@ -3664,6 +3726,7 @@
       document.getElementById('bk_id').value = id;
       document.getElementById('bk_tanggal').value = new Date().toISOString().split('T')[0];
       document.getElementById('bk_nilai').value = nilaiAwal;
+      document.getElementById('bk_akun_kas').value = '';   // wajib dipilih ulang tiap penyaluran
       document.getElementById('modalBukti').style.display = 'block';
       document.getElementById('modalOverlay').style.display = 'block';
     }
