@@ -1787,11 +1787,16 @@
     // ---------- KONFIGURASI BACKEND (Apps Script) ----------
     var EXEC_URL = 'https://script.google.com/macros/s/AKfycbwwGzONxFV1YzwNCCEfsefBH54y1_WHzyEuS6deOvErxMNw4H95gpQRa5kpGih_jgdg/exec';
 
+    // Token sesi dari server (diterbitkan saat login / SSO Hub). Kosong bila belum login.
+    function getSessionToken_() {
+      return (typeof currentUser !== 'undefined' && currentUser && currentUser.token) ? currentUser.token : '';
+    }
+
     function callBackendOnce(action, payload) {
       return fetch(EXEC_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: action, payload: payload || {} }),
+        body: JSON.stringify({ action: action, payload: payload || {}, token: getSessionToken_() }),
         redirect: 'follow'
       })
         .then(function (res) { return res.text(); })
@@ -1818,7 +1823,10 @@
     function callBackend(action, payload, attempt) {
       attempt = attempt || 1;
       var MAX_ATTEMPT = 3;
-      return callBackendOnce(action, payload).catch(function (err) {
+      return callBackendOnce(action, payload).then(function (res) {
+        if (res && res.unauthorized) handleUnauthorized();
+        return res;
+      }).catch(function (err) {
         if (attempt < MAX_ATTEMPT) {
           console.warn('Percobaan ke-' + attempt + ' gagal (' + err.message + '), mencoba ulang...');
           return delay(1200 * attempt).then(function () {
@@ -3739,6 +3747,56 @@
 
     // ====== SISTEM KEAMANAN LOGIN ======
     var currentUser = null;
+    var sessionRestoring_ = false, unauthorizedLock_ = false;
+
+    function hubTokenSaatIni_() {
+      var t = EMBED_PARAMS.get('hubToken');
+      if (t) return t;
+      try { return localStorage.getItem('yassa_token') || ''; } catch (e) { return ''; }
+    }
+
+    function tampilkanLogin_() {
+      document.body.classList.add('app-locked');
+      var badge = document.getElementById('userBadge');
+      if (badge) badge.style.display = 'none';
+      toast('Silakan login untuk melanjutkan.');
+      promptLogin();
+    }
+
+    // Server menolak karena token tidak ada / sudah habis. Bila dibuka dari Hub, coba masuk ulang
+    // otomatis lewat Hub; kalau gagal baru kembali ke layar login.
+    function handleUnauthorized() {
+      if (sessionRestoring_ || unauthorizedLock_) return;
+      unauthorizedLock_ = true;
+      setTimeout(function () { unauthorizedLock_ = false; }, 3000);
+      currentUser = null;
+      try { sessionStorage.removeItem('yassaSession'); } catch (e) {}
+
+      var hubTok = hubTokenSaatIni_();
+      if (!hubTok) { tampilkanLogin_(); return; }
+      sessionRestoring_ = true;
+      callBackend('ssoLogin', { hubToken: hubTok }).then(function (res) {
+        sessionRestoring_ = false;
+        if (res && res.success && res.data) {
+          applyLoginState(res.data, true);
+          toast('Sesi diperbarui otomatis.');
+          refreshAfterLogin_();
+        } else {
+          tampilkanLogin_();
+        }
+      }).catch(function () {
+        sessionRestoring_ = false;
+        tampilkanLogin_();
+      });
+    }
+
+    // Muat ulang dashboard setelah login berhasil (data tren butuh token).
+    function refreshAfterLogin_() {
+      try {
+        var aktif = document.querySelector('.view.active');
+        if (aktif && aktif.id === 'view-dashboard') loadDashboard();
+      } catch (e) {}
+    }
 
     function initLoginSystem() {
       var style = document.createElement('style');
@@ -3913,6 +3971,7 @@
           closeLoginModal();
           applyLoginState(res.data, true);
           toast('Login berhasil. Selamat datang, ' + res.data.nama + '.');
+          refreshAfterLogin_();
         } else {
           btn.innerHTML = 'Masuk';
           btn.disabled = false;
@@ -3965,14 +4024,19 @@
         var saved = null;
         try { saved = sessionStorage.getItem('yassaSession'); } catch (e) {}
 
-        if (hubSaved && (hubTokenUrl || hubTokenLs)) {
-          var hubUser = JSON.parse(hubSaved);
-          var adaptedUser = {
-            username: hubUser.username || hubUser.email,
-            nama: hubUser.nama,
-            role: String(hubUser.role || '').toLowerCase()
-          };
-          applyLoginState(adaptedUser, true);
+        // Masuk otomatis mengikuti Hub: pakai ?hubToken= dari Hub; bila tidak ada & belum ada sesi, pakai token Hub di browser
+        var hubTokenAktif = hubTokenUrl || (saved ? null : hubTokenLs);
+        if (hubTokenAktif) {
+          // Identitas dari Hub diverifikasi server; role & token diterbitkan server (bukan dari browser)
+          sessionRestoring_ = true;
+          callBackend('ssoLogin', { hubToken: hubTokenAktif }).then(function (res) {
+            sessionRestoring_ = false;
+            if (res && res.success && res.data) { applyLoginState(res.data, true); refreshAfterLogin_(); }
+            else { promptLogin(); }
+          }).catch(function () {
+            sessionRestoring_ = false;
+            promptLogin();
+          });
         } else if (saved) {
           applyLoginState(JSON.parse(saved), false);
         } else {
@@ -3984,6 +4048,7 @@
     }
 
     function logout() {
+      try { callBackend('logout', {}); } catch (e) {}   // cabut token di server
       currentUser = null;
       try { sessionStorage.removeItem('yassaSession'); } catch (e) {}
       document.body.classList.add('app-locked');
