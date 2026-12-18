@@ -1631,14 +1631,17 @@
               <label for="py_program">Pilih Program</label>
               <select id="py_program" required></select>
 
-              <label for="py_penerima">Pilih Anak Penerima</label>
-              <select id="py_penerima" required></select>
+              <label for="py_wilayah">Wilayah</label>
+              <select id="py_wilayah" required><option value="">-- Pilih program dulu --</option></select>
+
+              <label for="py_alm">Nama Orang Tua (Alm.)</label>
+              <select id="py_alm" required><option value="">-- Pilih wilayah dulu --</option></select>
+
+              <label for="py_penerima">Nama Anak (boleh dikosongkan)</label>
+              <select id="py_penerima"><option value="">-- Pilih Alm. dulu --</option></select>
 
               <label for="py_pic">Nama Korwil / PIC</label>
               <input type="text" id="py_pic" placeholder="Nama Korwil yang bertugas" required>
-
-              <label for="py_wilayah">Wilayah Distribusi</label>
-              <input type="text" id="py_wilayah" placeholder="Contoh: Bekasi Kota" required>
             </div>
             <div>
               <label for="py_item">Bentuk Bantuan</label>
@@ -3776,44 +3779,131 @@
       });
     }
 
-    function loadPenerimaOptions() {
-      var sel = document.getElementById('py_penerima');
-      sel.innerHTML = '<option value="">Sedang memuat data anak yatim...</option>';
+    // ---------- PILIHAN BERTINGKAT: Program -> Wilayah -> Alm. -> Anak (opsional) ----------
+    var penerimaCache_ = [], pendingNamesCache_ = [];
 
+    function loadPenerimaOptions() {
+      document.getElementById('py_penerima').innerHTML = '<option value="">Sedang memuat data...</option>';
       getPendingPenerimaNames().then(function (pendingNames) {
         callBackend('getAllPenerima').then(function (res) {
           if (!res.success) return;
-          sel.innerHTML = '<option value="">-- Pilih Anak Yatim --</option>';
-          res.data.forEach(function (pm) {
-            if (!pm.Arsip && pendingNames.indexOf(pm.Nama) === -1) {
-              // Baris keluarga (program emergency tanpa nama anak) sudah bernama "Keluarga Alm. X".
-              // Baris anak diberi tambahan nama orang tua Alm. supaya mudah dikenali.
-              var labelAnak = pm.Nama || (pm.NamaOrtuAlm ? 'Keluarga Alm. ' + pm.NamaOrtuAlm : '(tanpa nama)');
-              if (pm.Nama && !pm.Keluarga && pm.NamaOrtuAlm) labelAnak += ' \u2014 Alm. ' + pm.NamaOrtuAlm;
-              sel.innerHTML += '<option value="' + escapeHtml(pm.ID) + '" data-nama="' + escapeHtml(pm.Nama || labelAnak) + '" data-wilayah="' + escapeHtml(pm.Wilayah || '') + '" data-kontak="' + escapeHtml(pm.Kontak || '') + '">' + escapeHtml(labelAnak) + '</option>';
-            }
-          });
-          if (!res.data.length || res.data.every(function (pm) { return pm.Arsip || pendingNames.indexOf(pm.Nama) !== -1; })) {
-            sel.innerHTML += '<option value="" disabled>(Semua anak sedang menunggu bukti bantuan sebelumnya)</option>';
-          }
+          penerimaCache_ = res.data || [];
+          pendingNamesCache_ = pendingNames || [];
+          isiWilayahPy_();
         });
       });
     }
 
-    document.getElementById('py_penerima').addEventListener('change', function (e) {
-      var opt = e.target.options[e.target.selectedIndex];
-      if (!opt || !opt.value) return;
+    function programPyDipilih_() {
+      var id = document.getElementById('py_program').value;
+      if (!id) return null;
+      var p = programCache_.filter(function (x) { return String(x.ID) === String(id); })[0];
+      if (!p) return null;
+      var nm = String(p.Nama || '').trim(), ds = String(p.Deskripsi || '').trim();
+      return { nama: nm.toUpperCase(), label: !ds ? nm : (ds.toUpperCase().indexOf(nm.toUpperCase()) === 0 ? ds : nm + ' \u2014 ' + ds) };
+    }
 
-      var wilayah = opt.getAttribute('data-wilayah') || '';
-      var kontak = opt.getAttribute('data-kontak') || '';
+    var ALM_KOSONG_ = '__tanpa__';
+    function kunciAlm_(pm) { return String(pm.NamaOrtuAlm || '').trim() || ALM_KOSONG_; }
 
-      document.getElementById('py_wilayah').value = wilayah;
-      document.getElementById('py_pic').value = kontak;
+    // Penerima yang terdaftar (tidak diarsipkan) di program/kegiatan terpilih dan tidak sedang menunggu bukti.
+    function kandidatPy_() {
+      var pr = programPyDipilih_();
+      if (!pr) return [];
+      return penerimaCache_.filter(function (pm) {
+        if (pm.Arsip) return false;
+        if (pm.Nama && pendingNamesCache_.indexOf(pm.Nama) !== -1) return false;
+        var keg = String(pm.Kegiatan || '').trim();
+        if (keg) return keg === pr.label;                                   // data baru: cocokkan kegiatan persis
+        return String(pm.Program || '').trim().toUpperCase() === pr.nama;   // data lama tanpa kegiatan: cocokkan nama program
+      });
+    }
 
-      if (!kontak) {
-        toast('Kontak Wali anak ini belum diisi saat pendaftaran, silakan isi PIC secara manual.');
+    function isiSelectPy_(id, placeholder, items) {
+      var h = '<option value="">' + escapeHtml(placeholder) + '</option>';
+      items.forEach(function (it) {
+        h += '<option value="' + escapeHtml(it.value) + '"' + (it.attrs || '') + '>' + escapeHtml(it.text) + '</option>';
+      });
+      document.getElementById(id).innerHTML = h;
+    }
+
+    function isiWilayahPy_() {
+      if (!programPyDipilih_()) {
+        isiSelectPy_('py_wilayah', '-- Pilih program dulu --', []);
+      } else {
+        var uniq = {}, list = [];
+        kandidatPy_().forEach(function (pm) {
+          var w = String(pm.Wilayah || '').trim();
+          if (w && !uniq[w]) { uniq[w] = 1; list.push(w); }
+        });
+        list.sort();
+        isiSelectPy_('py_wilayah', list.length ? '-- Pilih Wilayah --' : '(Belum ada penerima terdaftar di program ini)',
+          list.map(function (w) { return { value: w, text: w }; }));
       }
-    });
+      isiAlmPy_();
+    }
+
+    function isiAlmPy_() {
+      var w = document.getElementById('py_wilayah').value;
+      if (!w) {
+        isiSelectPy_('py_alm', '-- Pilih wilayah dulu --', []);
+      } else {
+        var uniq = {}, list = [];
+        kandidatPy_().forEach(function (pm) {
+          if (String(pm.Wilayah || '').trim() !== w) return;
+          var k = kunciAlm_(pm);
+          if (!uniq[k]) { uniq[k] = 1; list.push(k); }
+        });
+        list.sort();
+        isiSelectPy_('py_alm', '-- Pilih Nama Alm. --',
+          list.map(function (k) { return { value: k, text: k === ALM_KOSONG_ ? '(Tanpa nama Alm.)' : k }; }));
+      }
+      isiAnakPy_();
+    }
+
+    function isiAnakPy_() {
+      var w = document.getElementById('py_wilayah').value, alm = document.getElementById('py_alm').value;
+      if (!w || !alm) {
+        isiSelectPy_('py_penerima', '-- Pilih Alm. dulu --', []);
+      } else {
+        var anak = kandidatPy_().filter(function (pm) {
+          return !pm.Keluarga && pm.Nama && String(pm.Wilayah || '').trim() === w && kunciAlm_(pm) === alm;
+        });
+        isiSelectPy_('py_penerima', '-- Tanpa nama anak (untuk keluarga) --', anak.map(function (pm) {
+          return { value: String(pm.ID), text: pm.Nama };
+        }));
+      }
+    }
+
+    // Menentukan penerima yang disimpan: anak terpilih -> baris keluarga (program emergency) -> nama keluarga saja.
+    function resolvePenerimaPy_() {
+      var w = document.getElementById('py_wilayah').value, alm = document.getElementById('py_alm').value;
+      var anakId = document.getElementById('py_penerima').value;
+      var kand = kandidatPy_();
+      if (anakId) {
+        var a = kand.filter(function (pm) { return String(pm.ID) === String(anakId); })[0];
+        if (a) return { id: a.ID, nama: a.Nama, kontak: a.Kontak || '' };
+      }
+      var kel = kand.filter(function (pm) {
+        return pm.Keluarga && String(pm.Wilayah || '').trim() === w && kunciAlm_(pm) === alm;
+      })[0];
+      var almTeks = alm === ALM_KOSONG_ ? '' : alm;
+      var namaKel = almTeks ? 'Keluarga ' + (/^alm/i.test(almTeks) ? '' : 'Alm. ') + almTeks : 'Keluarga';
+      if (kel) return { id: kel.ID, nama: kel.Nama || namaKel, kontak: kel.Kontak || '' };
+      return { id: '', nama: namaKel, kontak: '' };
+    }
+
+    function isiPicPy_() {
+      if (!document.getElementById('py_alm').value) return;
+      var kontak = resolvePenerimaPy_().kontak;
+      document.getElementById('py_pic').value = kontak;
+      if (!kontak) toast('Kontak Wali belum diisi saat pendaftaran, silakan isi PIC secara manual.');
+    }
+
+    document.getElementById('py_program').addEventListener('change', isiWilayahPy_);
+    document.getElementById('py_wilayah').addEventListener('change', isiAlmPy_);
+    document.getElementById('py_alm').addEventListener('change', function () { isiAnakPy_(); isiPicPy_(); });
+    document.getElementById('py_penerima').addEventListener('change', isiPicPy_);
 
     // Mode simpan: 'langsung' (default) = simpan lalu buka modal bukti; 'jadwal' = hanya jadwalkan.
     var modePenyaluran_ = 'langsung';
@@ -3839,9 +3929,7 @@
         return;
       }
 
-      var selPenerima = document.getElementById('py_penerima');
-      var optPenerima = selPenerima.options[selPenerima.selectedIndex];
-      var namaPenerimaText = optPenerima.getAttribute('data-nama') || optPenerima.text;   // nama asli, bukan label dropdown
+      var pen = resolvePenerimaPy_();
       var nilaiAwal = document.getElementById('py_nilai').value;   // disimpan dulu, form di-reset setelah sukses
 
       handleFormSubmit({
@@ -3852,8 +3940,8 @@
         buildData: function () {
           return {
             programId: document.getElementById('py_program').value,
-            penerimaId: document.getElementById('py_penerima').value,
-            namaPenerima: namaPenerimaText,
+            penerimaId: pen.id,
+            namaPenerima: pen.nama,
             pic: document.getElementById('py_pic').value,
             wilayah: document.getElementById('py_wilayah').value,
             itemBantuan: document.getElementById('py_item').value,
