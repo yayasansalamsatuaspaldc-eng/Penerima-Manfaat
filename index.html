@@ -2659,7 +2659,7 @@
 
           html += '<tr>' +
             '<td class="mono" style="text-align:center;"><b>' + kode + '</b></td>' +
-            '<td><b>' + escapeHtml(py.NamaPenerima) + '</b><br><small>Umur: ' + escapeHtml(py.Umur || '-') + ' | Alm: ' + escapeHtml(py.NamaOrtuAlm || '-') + '</small></td>' +
+            '<td><b>' + escapeHtml(py.NamaPenerima) + '</b>' + (py.Label ? ' (' + escapeHtml(py.Label) + ')' : '') + '<br><small>Umur: ' + escapeHtml(py.Umur || '-') + ' | Alm: ' + escapeHtml(py.NamaOrtuAlm || '-') + '</small></td>' +
             '<td>' + escapeHtml(py.Wilayah) + '<br><small>PIC: ' + escapeHtml(py.PIC) + '</small></td>' +
             '<td>' + escapeHtml(py.ItemBantuan) + '</td>' +
             '<td class="mono" style="text-align:right;">' + formatRp(py.NilaiRp) + '</td>' +
@@ -2691,7 +2691,7 @@
 
           html += '<div class="lampiran-block">';
           html += '<h4 class="mono" style="margin:0 0 8px; color:#047857; font-size:15px;">KODE REFERENSI: ' + kode + '</h4>';
-          html += '<p style="margin:0 0 6px; font-size:13px;"><b>Nama Penerima:</b> ' + escapeHtml(py.NamaPenerima) + ' | <b>Wilayah:</b> ' + escapeHtml(py.Wilayah) + ' | <b>Tgl Realisasi:</b> ' + fmtDate(py.TanggalRealisasi) + '</p>';
+          html += '<p style="margin:0 0 6px; font-size:13px;"><b>Nama Penerima:</b> ' + escapeHtml(py.NamaPenerima) + (py.Label ? ' (' + escapeHtml(py.Label) + ')' : '') + ' | <b>Wilayah:</b> ' + escapeHtml(py.Wilayah) + ' | <b>Tgl Realisasi:</b> ' + fmtDate(py.TanggalRealisasi) + '</p>';
 
           var uangTransportPy = py.UangTransport || 0;
           var totalGabungan = (Number(py.NilaiRp) || 0) + Number(uangTransportPy);
@@ -3035,7 +3035,7 @@
         var jk = pm.JenisKelamin ? ' <small style="color:var(--muted)">(' + escapeHtml(pm.JenisKelamin) + ')</small>' : '';
         html += '<tr>' +
           '<td><input type="checkbox" class="cek-penerima pm-bebas" data-id="' + escapeHtml(String(pm.ID)) + '"' + (pilihanPenerima[String(pm.ID)] ? ' checked' : '') + '></td>' +
-          '<td><b>' + escapeHtml(pm.Nama || '-') + '</b>' + jk + (pm.Arsip ? ' <small style="color:var(--muted)">[arsip]</small>' : '') + (pm.KategoriAnak ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.KategoriAnak) + '</small>' : '') + '</td>' +
+          '<td><b>' + escapeHtml(pm.Nama || '-') + '</b>' + (pm.Label ? ' (' + escapeHtml(pm.Label) + ')' : '') + jk + (pm.Arsip ? ' <small style="color:var(--muted)">[arsip]</small>' : '') + (pm.KategoriAnak ? '<br><small style="color:var(--muted)">' + escapeHtml(pm.KategoriAnak) + '</small>' : '') + '</td>' +
           '<td>' + escapeHtml(pm.Wilayah || '-') + '</td>' +
           '<td>' + escapeHtml(sekolahKelas) + '</td>' +
           '<td>' + (pm.Umur !== '' && pm.Umur != null ? escapeHtml(String(pm.Umur)) + ' th' : '-') + '</td>' +
@@ -3068,7 +3068,7 @@
     function formatDataDonatur(list) {
       return list.map(function (pm, i) {
         return (i + 1) + '. DATA ANAK\n' +
-          '- Nama Anak : ' + (pm.Nama || '-') + '\n' +
+          '- Nama Anak : ' + (pm.Nama || '-') + (pm.Label ? ' (' + pm.Label + ')' : '') + '\n' +
           '- Nama Alm. (Ayah/Ibu) : ' + (pm.NamaOrtuAlm || '-') + '\n' +
           '- Jenis Kelamin (L/P) : ' + (pm.JenisKelamin || '-') + '\n' +
           '- Usia : ' + (pm.Umur !== '' && pm.Umur != null ? pm.Umur + ' tahun' : '-') + '\n' +
@@ -3314,7 +3314,7 @@
         baris += '<tr>' +
           '<td class="c">' + noWil + '</td>' +
           (!denganFoto ? '' : '<td class="c">' + (fotoUrl_(pm.Foto) ? '<img class="foto" src="' + e(fotoUrl_(pm.Foto)) + '" data-alt="' + e(fotoAlt_(pm.Foto)) + '" alt="Foto" onerror="var d=this.dataset,l=(d.alt||\'\').split(\'|\'),n=+d.n||0;if(n<l.length&&l[n]){d.n=n+1;this.src=l[n];}else{this.style.visibility=\'hidden\';}">' : '-') + '</td>') +
-          '<td><b>' + e(pm.Nama || '-') + '</b></td>' +
+          '<td><b>' + e(pm.Nama || '-') + '</b>' + (pm.Label ? ' <span style="font-weight:normal;">(' + e(pm.Label) + ')</span>' : '') + '</td>' +
           '<td>' + e(pm.NamaOrtuAlm || '-') + '</td>' +
           '<td class="c">' + e(pm.JenisKelamin || '-') + '</td>' +
           '<td class="c">' + (pm.Umur !== '' && pm.Umur != null ? e(String(pm.Umur)) : '-') + '</td>' +
@@ -3899,7 +3899,7 @@
           return !pm.Keluarga && pm.Nama && String(pm.Wilayah || '').trim() === w && kunciAlm_(pm) === alm;
         });
         isiSelectPy_('py_penerima', '-- Tanpa nama anak (untuk keluarga) --', anak.map(function (pm) {
-          return { value: String(pm.ID), text: pm.Nama };
+          return { value: String(pm.ID), text: pm.Nama + (pm.Label ? ' (' + pm.Label + ')' : '') };
         }));
       }
     }
