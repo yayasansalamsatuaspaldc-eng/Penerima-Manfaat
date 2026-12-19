@@ -2938,7 +2938,14 @@
 
         callBackend('lengkapiBuktiPenyaluran', data).then(function (res) {
           if (res.success) {
-            toast('Bukti berhasil disimpan ke Drive & Distribusi Selesai.');
+            var infoJ = (res.data && res.data.jurnal) ? String(res.data.jurnal) : '';
+            if (infoJ && infoJ.indexOf('GAGAL') === 0) {
+              toast('Bukti tersimpan, TETAPI jurnal Buku Besar GAGAL: ' + infoJ.replace(/^GAGAL:\s*/, ''));
+            } else if (infoJ === 'SUDAH_ADA' || infoJ === 'SUDAH_DIPOSTING') {
+              toast('Bukti tersimpan. Jurnal Buku Besar sudah pernah tercatat sebelumnya.');
+            } else {
+              toast('Bukti tersimpan & jurnal Buku Besar tercatat otomatis.');
+            }
             closeModal();
             loadTerjadwal();
             loadPenerimaOptions();
